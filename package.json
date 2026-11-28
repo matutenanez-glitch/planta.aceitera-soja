@@ -7,7 +7,8 @@
   "scripts": {
     "build:css": "node scripts/build-css.mjs",
     "watch:css": "node scripts/build-css.mjs --watch",
-    "test": "node --test"
+    "test": "node tests/correr.mjs",
+    "test:archivo": "node --test archivo/"
   },
   "devDependencies": {
     "tailwindcss": "4.3.3"

@@ -68,6 +68,7 @@ vercel.json              configuración de Vercel (build sin instalar nada, publ
 prueba/                  solo para la versión de prueba y la vista previa: datos de ejemplo, cartel,
                          sugerencias, datos aparte y nube simulada
 scripts/sincronizar_github.bat   sube los cambios a GitHub (Windows)
+tests/                   pruebas automáticas (Playwright): `npm test` (ver tests/README.md)
 firebase/firestore.rules         reglas de la base en la nube (cada dueño ve solo lo suyo)
 docs/nube-firebase.md            cómo poner en marcha la copia en la nube
 archivo/                 versiones anteriores y el circuito de tanques (en pausa), solo como referencia
@@ -238,7 +239,8 @@ El CSS se genera solo con las clases que se usan. Si agregás una clase nueva, r
 npm install          # la primera vez (requiere Node 20+)
 npm run build:css    # compila una vez
 npm run watch:css    # recompila solo cada vez que guardás
-npm test             # prueba el cálculo del circuito de tanques (archivado)
+npm test             # arma todo y corre las pruebas automáticas (ver tests/README.md)
+npm run test:archivo # prueba el cálculo del circuito de tanques (archivado)
 ```
 
 `scripts/sincronizar_github.bat` recompila automáticamente antes de subir si encuentra `node_modules`.
@@ -252,6 +254,7 @@ npm test             # prueba el cálculo del circuito de tanques (archivado)
 - **Nada de internet, salvo la nube.** No se cargan scripts, fuentes ni estilos externos. La política de seguridad (CSP) de `index.html` solo permite conectarse a los tres dominios de Firebase.
 - **Nada de `innerHTML` con datos del usuario.** Usar `SoyaCore.ui.el(...)` o `textContent`. Así, un texto como `Pérez <Hnos> & Cía` se muestra tal cual y no se puede inyectar código.
 - **Nada de `onclick=` en el HTML.** Los eventos se conectan en el `init()` de cada vista.
+- **Antes de cada versión, `npm test`.** Tienen que pasar todas las pruebas automáticas (`tests/`). Si se arregla un error, se agrega una prueba que lo detecte.
 - **Versiones con git, no con copias.** Nada de `archivo (1).html`: cada cambio va en un commit, y cada versión entregada lleva un tag (`git tag v2.9.0`).
 
 ## Limitaciones conocidas (decisiones pendientes)

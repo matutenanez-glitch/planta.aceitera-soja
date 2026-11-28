@@ -30,3 +30,7 @@ Thumbs.db
 desktop.ini
 
 # OJO: app/css/styles.css SÍ se versiona (la app la necesita para funcionar sin compilar).
+
+# Salida de las pruebas (capturas y PDF para mirar) y caché de Python
+tests/salida/
+__pycache__/
