@@ -10,7 +10,7 @@ Funciona **sin internet** y guarda los datos **en la PC donde se usa**. Si el du
 ## Cómo usarla
 
 1. Abrí `app/index.html` con doble clic. Usá **Chrome o Edge actualizados**: los estilos necesitan Chrome/Edge 111 o posterior.
-2. Usá siempre **el mismo navegador y el mismo usuario de Windows**: los datos quedan guardados en ese navegador.
+2. Usá siempre **el mismo navegador y el mismo usuario de Windows**: los datos quedan guardados en ese navegador (en su base IndexedDB, donde entran muchos años de datos).
 3. Hacé un **backup** con el botón **Exportar** (abajo a la izquierda) al menos una vez por semana y guardalo fuera de la PC. La app avisa en ámbar cuando pasaron 7 días.
 4. **Modo día / noche:** el botón de arriba a la derecha cambia entre el modo noche (fondo oscuro, el de siempre) y el modo día (fondo claro, para pantallas con mucha luz). Cada PC recuerda el suyo.
 
@@ -37,7 +37,17 @@ Cada una guarda sus datos aparte, en el navegador de quien la usa. Cada vez que 
 
 Para conectarlo la primera vez: en Vercel, **Add New… → Project**, importar el repositorio y tocar **Deploy** (la configuración ya está en `vercel.json`). En este proyecto, Vercel publica como versión principal la rama `reestructura-soyacore-v2.9` (**Settings → Environments → Production → Branch Tracking**; antes era `main`, que tiene la versión vieja y daba 404).
 
-> **Si venís de la v2.8:** abrí la versión nueva en el mismo navegador donde usabas la versión anterior y los datos aparecen solos (se usan las mismas claves `soya_*`). La v2.8 también sigue pudiendo leerlos.
+> **Si venís de una versión anterior:** abrí la versión nueva en el mismo navegador donde usabas la anterior y los datos aparecen solos.
+
+## Dónde se guardan los datos
+
+- **Desde la 2.28, en IndexedDB** (la base de datos del navegador, `gestion-aceitera`). Hasta la 2.27 se guardaban en localStorage, donde entran unos 5 millones de caracteres: con el uso de una planta (camiones, tildes de cada sábado, aceite por turno, secadora) se llenaba en 2 o 3 años. En IndexedDB entran cientos de veces más; las pruebas cargan 30.000 viajes (unos 8 años) y la app abre en menos de medio segundo.
+- **El paso es solo:** al abrir la 2.28, lo que había en localStorage pasa a IndexedDB y recién entonces se borra de localStorage. Si después se abre una versión vieja y deja datos en localStorage, la próxima vez se suman (por registro, gana el cambio más nuevo).
+- **Sin IndexedDB** (un navegador que no lo tenga o no deje usarlo), la app sigue con localStorage, como antes.
+- **Lo chico sigue en localStorage:** fecha del último backup, cambios pendientes de subir a la nube, modo día/noche y datos de la planta para los comprobantes.
+- Cada cambio se escribe enseguida en el disco (modo `strict`), así no se pierde aunque se corte la luz justo después de guardar.
+- La app le pide al navegador que no borre la base cuando le falte espacio (`navigator.storage.persist()`); igual, el **backup semanal** sigue siendo lo más importante.
+- La versión de prueba usa otra base (`prueba:gestion-aceitera`), aparte de la final.
 
 ## Estructura del proyecto
 
@@ -250,7 +260,7 @@ npm run test:archivo # prueba el cálculo del circuito de tanques (archivado)
 
 ## Reglas del código
 
-- **Nombres internos.** La app se llama **Gestión Aceitera** (hasta la 2.16 se llamaba SoyaCore OS). En el código siguen el espacio de nombres `SoyaCore` y las claves `soya_*` del navegador: así no se pierden los datos ya cargados ni los backups anteriores.
+- **Nombres internos.** La app se llama **Gestión Aceitera** (hasta la 2.16 se llamaba SoyaCore OS). En el código siguen el espacio de nombres `SoyaCore`, las claves `soya_*` de localStorage y los nombres de las colecciones (`camiones`, `mantenimiento`…) en IndexedDB: así no se pierden los datos ya cargados ni los backups anteriores.
 - **Nada de internet, salvo la nube.** No se cargan scripts, fuentes ni estilos externos. La política de seguridad (CSP) de `index.html` solo permite conectarse a los tres dominios de Firebase.
 - **Nada de `innerHTML` con datos del usuario.** Usar `SoyaCore.ui.el(...)` o `textContent`. Así, un texto como `Pérez <Hnos> & Cía` se muestra tal cual y no se puede inyectar código.
 - **Nada de `onclick=` en el HTML.** Los eventos se conectan en el `init()` de cada vista.
@@ -261,11 +271,12 @@ npm run test:archivo # prueba el cálculo del circuito de tanques (archivado)
 
 1. **Circuito de tanques en pausa:** falta la capacidad de los tanques grandes (se miden con manguera de nivel).
 2. **Feriados y paradas:** la app no los conoce. Un día hábil sin producción aparece con turnos faltantes hasta que se marca **No se trabajó**.
-3. **Datos en el navegador:** sin la cuenta, si se borran los datos de navegación se pierde todo lo que no esté en un backup. Con la cuenta, se recupera de la nube al volver a ingresar.
+3. **Datos en el navegador:** sin la cuenta, si se borran los datos de navegación se pierde todo lo que no esté en un backup. Con la cuenta, se recupera de la nube al volver a ingresar. Los datos del link de Vercel y los del archivo abierto en la PC son de navegadores (orígenes) distintos y no se pasan solos: para mudarlos, backup e importar, o la nube.
 4. **Copia en la nube sin probar con un proyecto real:** las pruebas automáticas usan un Firebase simulado.
 
 ## Historial
 
+- **2.28.0**: los datos se guardan en **IndexedDB** en vez de localStorage, que se llenaba en 2 o 3 años de uso. El paso desde la 2.27 es automático; sin IndexedDB sigue con localStorage. Las **pruebas automáticas** pasan al repositorio (`tests/`, `npm test`), con una nueva de almacenamiento (paso desde la 2.27, 30.000 viajes, colección dañada, sin IndexedDB).
 - **2.27.1**: **Resumen del mes:** los gráficos (soja, aceite, expeller) quedan **dentro de su recuadro** en cualquier pantalla: miden el ancho real del recuadro, el margen de los números se ajusta solo y las fechas de abajo no se pisan.
 - **2.27.0**: **Mantenimientos:** los repuestos, el aceite y la grasa del mantenimiento se cargan **todos juntos** ("Todo el mantenimiento"), sin elegir equipo por equipo; salen del stock y no tildan equipos. "Un equipo" queda para algo puntual. Debajo de los tildes, **Repuestos usados en la semana**.
 - **2.26.0**: Recepción con **una ficha por camión**: los viajes son escalones con su bruto y su tara (cada viaje con su propia tara), se escriben ahí mismo sin ventanas, **+ Agregar viaje** suma otro, y **Terminar** cierra la ficha y saca **un solo PDF con todos los viajes**. Cada ficha es de un camión: los viajes se atan a su ficha y no se mezclan con los de otros camiones del día. Se sacan "Otro viaje" (la flecha), las ventanas de tara y "Usar esa tara".

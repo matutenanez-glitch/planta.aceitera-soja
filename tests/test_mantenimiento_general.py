@@ -2,7 +2,7 @@
 import asyncio, json
 from datetime import datetime, timezone, timedelta
 from playwright.async_api import async_playwright
-from comun import APP, terminar
+from comun import APP, terminar, SEMBRAR, leer
 AR = timezone(timedelta(hours=-3))
 res = []
 def check(n, c, x=''):
@@ -15,7 +15,7 @@ SEED = {
                          I('ro', 'Rodamiento 6205', 'Bomba', 'unidades', 1), I('ll', 'Llave 46', 'General', 'unidades', 1)],
     'soya_stock_movimientos': [M('m1', 'ac', 60), M('m2', 'gr', 5), M('m3', 'cr', 6), M('m4', 'ro', 4), M('m5', 'll', 1)],
 }
-leer = "JSON.parse(localStorage.getItem('soya_mantenimiento') || '[]')"
+leer_mant = leer('mantenimiento')
 hay = lambda id: f"SoyaCore.views.stock.existencias().get('{id}')"
 
 
@@ -26,7 +26,7 @@ async def main():
         errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
         await page.clock.set_fixed_time(datetime(2026, 11, 28, 14, 0, tzinfo=AR))
         await page.goto(APP)
-        await page.evaluate("(d)=>{localStorage.clear(); for (const [k,v] of Object.entries(d)) localStorage.setItem(k, JSON.stringify(v));}", SEED)
+        await page.evaluate(SEMBRAR, SEED)
         await page.reload(); await page.wait_for_timeout(300)
         await page.click('#nav [data-view=mantenimiento]'); await page.wait_for_timeout(200)
         toasts = lambda: page.inner_text('#toast-container')
@@ -38,7 +38,7 @@ async def main():
         check("resumen de la semana vacío", await page.inner_text('#semana-usados') == 'Todavía no se anotaron repuestos en esta semana.')
 
         await page.click('#form-mantenimiento button[type=submit]'); await page.wait_for_timeout(150)
-        check("sin nada usado no se guarda", await page.evaluate(f"{leer}.length") == 0 and 'Agregá lo que se usó' in await toasts())
+        check("sin nada usado no se guarda", await page.evaluate(f"{leer_mant}.length") == 0 and 'Agregá lo que se usó' in await toasts())
 
         # ---- Cargar todo junto ----
         await page.click('[data-agregar-uso="aceite"]')
@@ -51,7 +51,7 @@ async def main():
         await page.select_option('#mant-usados li:nth-child(3) select', 'cr'); await page.fill('#mant-usados li:nth-child(3) input', '2'); await page.dispatch_event('#mant-usados li:nth-child(3) input', 'input')
         await page.fill('#mant-piezas', 'Trapos'); await page.fill('#mant-tarea', 'Mantenimiento del sábado')
         await page.click('#form-mantenimiento button[type=submit]'); await page.wait_for_timeout(200)
-        r = (await page.evaluate(leer))[-1]
+        r = (await page.evaluate(leer_mant))[-1]
         check("se guarda uno solo, de todo el mantenimiento", r['general'] is True and r['equipoId'] == '' and r['equipo'] == 'Todo el mantenimiento' and r['estado'] == '' and len(r['usados']) == 3 and r['repuestos'] == 'Trapos' and r['tarea'] == 'Mantenimiento del sábado', json.dumps(r, ensure_ascii=False)[:300])
         check("aviso", 'Guardado lo que se usó en el mantenimiento: se descontó del stock.' in await toasts())
         check("se descontó del stock", await page.evaluate(hay('ac')) == 48 and await page.evaluate(hay('gr')) == 3.5 and await page.evaluate(hay('cr')) == 4)
@@ -67,7 +67,7 @@ async def main():
         check("al corregir vuelve con todo puesto", await page.get_attribute('[data-para="general"]', 'aria-pressed') == 'true' and await page.locator('#mant-usados li').count() == 3 and await page.input_value('#mant-usados li:nth-child(1) input') == '12')
         await page.fill('#mant-usados li:nth-child(1) input', '10'); await page.dispatch_event('#mant-usados li:nth-child(1) input', 'input')
         await page.click('#form-mantenimiento button[type=submit]'); await page.wait_for_timeout(200)
-        check("corregido: el stock se acomoda", await page.evaluate(hay('ac')) == 50 and (await page.evaluate(leer))[-1]['general'] is True)
+        check("corregido: el stock se acomoda", await page.evaluate(hay('ac')) == 50 and (await page.evaluate(leer_mant))[-1]['general'] is True)
 
         # ---- Estado de equipos y stock no lo toman como un equipo ----
         await page.click('#nav [data-view=equipos]'); await page.wait_for_timeout(200)
@@ -86,7 +86,7 @@ async def main():
         await page.select_option('#mant-usados li select', 'cr'); await page.fill('#mant-usados li input', '1'); await page.dispatch_event('#mant-usados li input', 'input')
         await page.fill('#mant-tarea', 'Cambio de crapodina')
         await page.click('#form-mantenimiento button[type=submit]'); await page.wait_for_timeout(200)
-        r = (await page.evaluate(leer))[-1]
+        r = (await page.evaluate(leer_mant))[-1]
         check("se guarda para la prensa y la tilda", r['general'] is False and r['equipoId'] == 'L1-PRENSA-3' and await page.is_checked('[data-tilde="L1-PRENSA-3"]'), str(r)[:200])
         check("el resumen de la semana suma todo", 'Crapodina de prensa 3 unidades' in await page.inner_text('#semana-usados'), await page.inner_text('#semana-usados'))
 

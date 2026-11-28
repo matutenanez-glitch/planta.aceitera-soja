@@ -2,7 +2,7 @@
 import asyncio
 from datetime import datetime, timezone, timedelta
 from playwright.async_api import async_playwright
-from comun import APP, terminar
+from comun import APP, terminar, SEMBRAR, leer
 AR = timezone(timedelta(hours=-3))
 res = []
 def check(n, c, x=''):
@@ -19,9 +19,9 @@ async def main():
         errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
         await page.clock.set_fixed_time(datetime(2026, 11, 25, 15, 0, tzinfo=AR))
         await page.goto(APP)
-        await page.evaluate("(d)=>{localStorage.clear(); for (const [k,v] of Object.entries(d)) localStorage.setItem(k, JSON.stringify(v));}", SEED)
+        await page.evaluate(SEMBRAR, SEED)
         await page.reload(); await page.wait_for_timeout(400)
-        r = await page.evaluate("JSON.parse(localStorage.getItem('soya_mantenimiento'))[0]")
+        r = await page.evaluate(leer('mantenimiento') + '[0]')
         check("el registro viejo pasa a Decantador", r['equipo'] == 'Decantador' and r['tipo'] == 'Decantador' and r['equipoId'] == 'TQ-EXTRUSORA', str(r))
         await page.click('[data-view="mantenimiento"]'); await page.wait_for_timeout(300)
         hist = await page.inner_text('#view-mantenimiento')

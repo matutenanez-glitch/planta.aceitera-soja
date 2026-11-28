@@ -2,7 +2,7 @@
 import asyncio
 from datetime import datetime, timezone, timedelta
 from playwright.async_api import async_playwright
-from comun import APP, SALIDA, terminar
+from comun import APP, SALIDA, terminar, SEMBRAR, leer, recargar
 
 AR = timezone(timedelta(hours=-3))
 results = []
@@ -13,7 +13,6 @@ def check(name, cond, extra=''):
     print(("PASS" if cond else "FAIL"), name, extra)
 
 
-leer = lambda clave: f"JSON.parse(localStorage.getItem('soya_{clave}') || '[]')"
 I = lambda id, nombre, cat, unidad, minimo: {"id": id, "fecha": "2026-11-01 08:00", "nombre": nombre, "codigo": "", "categoria": cat, "unidad": unidad, "minimo": minimo, "ubicacion": ""}
 A = lambda id, item, cant: {"id": id, "fecha": "2026-11-01 08:00", "itemId": item, "tipo": "alta", "cantidad": cant, "nota": ""}
 SEED = {
@@ -32,7 +31,7 @@ async def main():
         page.on('pageerror', lambda e: errs.append(str(e)))
         await page.clock.set_fixed_time(datetime(2026, 11, 25, 10, 0, tzinfo=AR))  # miércoles
         await page.goto(APP)
-        await page.evaluate("(d)=>{localStorage.clear(); for (const [k,v] of Object.entries(d)) localStorage.setItem(k, JSON.stringify(v));}", SEED)
+        await page.evaluate(SEMBRAR, SEED)
         await page.reload()
         await page.wait_for_timeout(300)
         mant = lambda: page.evaluate(leer('mantenimiento'))
@@ -125,8 +124,8 @@ async def main():
         check("historial: el tilde dice 'Mantenimiento hecho' y no dice cómo quedó", tilde[2] == 'Mantenimiento hecho' and tilde[3] == '-' and tilde[4] == '-', str(tilde))
 
         # ---- Sin aceites en el stock ----
-        await page.evaluate("localStorage.setItem('soya_stock_items', JSON.stringify(JSON.parse(localStorage.getItem('soya_stock_items')).filter(i => i.categoria !== 'Aceite')))")
-        await page.reload()
+        await page.evaluate("SoyaCore.store.todos('stock').filter(i => i.categoria === 'Aceite').forEach(i => SoyaCore.store.borrar('stock', i.id))")
+        await recargar(page, 0)
         await page.wait_for_timeout(200)
         await page.click('#nav [data-view=mantenimiento]')
         await page.click('[data-agregar-uso=aceite]')

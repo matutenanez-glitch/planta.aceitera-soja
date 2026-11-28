@@ -2,7 +2,7 @@
 import asyncio, sys
 from pathlib import Path
 from playwright.async_api import async_playwright
-from comun import ARCHIVO, arg, terminar
+from comun import ARCHIVO, arg, terminar, BORRAR_DATOS
 ARCH = arg(1, ARCHIVO)
 async def main():
     ok = []
@@ -17,7 +17,7 @@ async def main():
         page.on('console', lambda m: csp.append(m.text) if 'Content Security Policy' in m.text or 'Refused' in m.text else None)
         page.on('request', lambda r: reqs.append(r.url))
         await page.goto(Path(ARCH).resolve().as_uri())
-        await page.evaluate("localStorage.clear()"); await page.reload(); await page.wait_for_timeout(400)
+        await page.evaluate(BORRAR_DATOS); await page.reload(); await page.wait_for_timeout(400)
         ver = 'v' + Path(ARCH).name.rsplit('-v', 1)[1].removesuffix('.html')
         check("abre y muestra la versión", await page.inner_text('#app-version') == ver, ver)
         check("estilos aplicados (paneles sólidos, sin desenfoque)", await page.evaluate("(()=>{const c=getComputedStyle(document.querySelector('.glass-panel'));return c.backgroundColor==='rgb(12, 19, 36)'&&c.backdropFilter==='none'})()"))

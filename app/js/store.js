@@ -1,9 +1,19 @@
 /*
- * Almacenamiento de datos (localStorage del navegador / Electron).
+ * Almacenamiento de datos del navegador (o de Electron).
  *
- * - Usa las MISMAS claves que la v2.8 (soya_*), así los datos existentes
- *   aparecen solos al abrir esta versión.
- * - Si una clave está dañada, NO la borra: guarda una copia aparte
+ * - Desde la 2.28 los registros se guardan en IndexedDB (base "gestion-aceitera"),
+ *   donde entra muchísimo más que en localStorage (que se llenaba en 2 o 3 años de
+ *   uso). Cada colección es una lista, igual que antes; los datos se leen una vez al
+ *   abrir (store.listo) y después se trabaja en memoria: las lecturas son inmediatas
+ *   y cada cambio se escribe enseguida en la base.
+ * - Al abrir la 2.28 por primera vez, lo que había en localStorage (soya_*) pasa
+ *   solo a IndexedDB y recién entonces se borra de localStorage. Si una versión
+ *   vieja vuelve a dejar datos en localStorage, se suman (gana el más nuevo).
+ * - Si el navegador no tiene IndexedDB o no deja abrirlo, sigue todo en
+ *   localStorage, como hasta la 2.27.
+ * - Lo chico (meta, cambios pendientes de la nube, tema, datos de la planta) sigue
+ *   en localStorage.
+ * - Si una colección está dañada, NO la borra: guarda una copia aparte
  *   (soya_<clave>_dañado_<fecha>) y sigue funcionando con el resto.
  * - Normaliza números guardados como texto por versiones anteriores.
  * - Exporta e importa un backup completo en JSON.
@@ -30,9 +40,19 @@
   };
 
   const datos = {};
+  Object.keys(COLECCIONES).forEach((nombre) => { datos[nombre] = []; }); // hasta que terminen de leerse
   const errores = [];
   let meta = { schema: SCHEMA, ultimoBackup: null };
   const listeners = [];
+
+  // ---------- Dónde se guarda: IndexedDB (o localStorage si no hay) ----------
+  // La versión de prueba (prueba/aislar-datos.js) usa otra base, para no mezclar datos.
+  const BASE = ((window.SoyaPrueba && window.SoyaPrueba.prefijoDatos) || '') + 'gestion-aceitera';
+  const ALMACEN = 'colecciones'; // clave = la de cada colección ('camiones'…), valor = la lista
+  let modo = 'indexeddb';        // o 'localStorage'
+  let db = null;                 // conexión abierta con la base
+  let cerrada = false;           // se soltó la base (otra ventana la borró): no se guarda más
+  let cargado = false;           // no se guarda nada hasta terminar de leer (no pisar datos)
 
   const nuevoId = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   /**
@@ -90,50 +110,267 @@
     return r;
   }
 
-  function leer(clave) {
+  // ---------- IndexedDB ----------
+  /**
+   * Abre la base, o devuelve null si no se puede. Si el navegador no contesta en unos
+   * segundos se sigue con localStorage: no se pierde nada, porque lo que quede ahí se
+   * suma a la base la próxima vez que abra bien.
+   */
+  function abrirBase() {
+    return new Promise((resolve) => {
+      let req;
+      let resuelto = false;
+      const terminar = (base) => { if (!resuelto) { resuelto = true; resolve(base); } };
+      try {
+        if (typeof indexedDB === 'undefined' || !indexedDB) { terminar(null); return; }
+        req = indexedDB.open(BASE, 1);
+      } catch (_) { terminar(null); return; }
+      const espera = setTimeout(() => {
+        console.error('[SoyaCore] IndexedDB no respondió; se usa localStorage');
+        terminar(null);
+      }, 6000);
+      req.onupgradeneeded = () => { req.result.createObjectStore(ALMACEN); };
+      req.onsuccess = () => {
+        clearTimeout(espera);
+        const base = req.result;
+        if (resuelto) { base.close(); return; } // llegó tarde: ya se sigue con localStorage
+        // Otra ventana pide borrar la base ("Datos de prueba"): se suelta y ya no se guarda acá.
+        base.onversionchange = () => { base.close(); if (db === base) { db = null; cerrada = true; } };
+        terminar(base);
+      };
+      req.onerror = () => { clearTimeout(espera); terminar(null); };
+    });
+  }
+
+  /** Todo lo guardado en la base: { clave: valor }. */
+  function leerBase(base) {
+    return new Promise((resolve, reject) => {
+      const tx = base.transaction(ALMACEN, 'readonly');
+      const salida = {};
+      const req = tx.objectStore(ALMACEN).openCursor();
+      req.onsuccess = () => {
+        const c = req.result;
+        if (c) { salida[c.key] = c.value; c.continue(); }
+      };
+      tx.oncomplete = () => resolve(salida);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('se canceló la lectura'));
+    });
+  }
+
+  /**
+   * Escribe [[clave, valor], …] en una sola transacción (todo o nada). Los valores se
+   * copian en el momento de la llamada, así que cambios posteriores en memoria no se
+   * mezclan. "strict": queda en el disco aunque se corte la luz enseguida.
+   */
+  function escribirBase(pares) {
+    const tx = db.transaction(ALMACEN, 'readwrite', { durability: 'strict' });
+    const almacen = tx.objectStore(ALMACEN);
+    pares.forEach(([clave, valor]) => almacen.put(valor, clave));
+    const fin = new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('se canceló el guardado'));
+    });
+    if (typeof tx.commit === 'function') tx.commit();
+    return fin;
+  }
+
+  // Escrituras en curso, para poder esperar a que terminen (store.guardado()).
+  let enCurso = 0;
+  let alTerminar = [];
+  function seguirEscritura(promesa, nombres) {
+    enCurso++;
+    promesa
+      .catch((err) => avisarQueNoSeGuardo(nombres, err))
+      .finally(() => {
+        enCurso--;
+        if (!enCurso) { const fns = alTerminar; alTerminar = []; fns.forEach((fn) => fn()); }
+      });
+  }
+  const guardado = () => (enCurso ? new Promise((resolve) => alTerminar.push(resolve)) : Promise.resolve());
+
+  function avisarQueNoSeGuardo(nombres, err) {
+    console.error('[SoyaCore] No se pudo guardar', nombres, err);
+    const lleno = err && (err.name === 'QuotaExceededError' || /quota/i.test(err.message || ''));
+    SoyaCore.ui.toast(lleno
+      ? 'No se pudo guardar: el disco de esta PC está lleno. Exportá un backup y liberá espacio.'
+      : 'No se pudo guardar: el almacenamiento está lleno o bloqueado. Exportá un backup.', 'error');
+  }
+
+  // ---------- localStorage (versiones hasta la 2.27, o si no hay IndexedDB) ----------
+  /** La lista guardada en localStorage, o null si no hay nada. */
+  function leerLocal(clave) {
     const raw = localStorage.getItem(PREFIX + clave);
-    if (raw === null) return [];
+    if (raw === null) return null;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) throw new Error('el contenido no es una lista');
     return parsed;
   }
 
-  function cargar() {
-    Object.entries(COLECCIONES).forEach(([nombre, def]) => {
-      try {
-        const estado = { cambio: false };
-        datos[nombre] = leer(def.clave).filter((r) => r && typeof r === 'object').map((r) => normalizar(nombre, r, estado));
-        // Migración desde v2.8: se guarda una sola vez con ids y números normalizados.
-        if (estado.cambio) persistir(nombre);
-      } catch (err) {
-        datos[nombre] = [];
-        let copia = null;
-        try {
-          copia = `${PREFIX}${def.clave}_dañado_${Date.now()}`;
-          localStorage.setItem(copia, localStorage.getItem(PREFIX + def.clave));
-          // Solo si la copia quedó guardada se limpia la clave original.
-          localStorage.setItem(PREFIX + def.clave, '[]');
-        } catch (_) {
-          copia = null; // sin espacio: se deja la clave original intacta
-        }
-        errores.push({ nombre, copia, mensaje: err.message });
-        console.error('[SoyaCore] No se pudo leer', def.clave, err);
-      }
-    });
-    try {
-      meta = Object.assign(meta, JSON.parse(localStorage.getItem(PREFIX + 'meta')) || {});
-    } catch (_) { /* meta dañada: se usan valores por defecto */ }
-  }
-
-  function persistir(nombre) {
+  function guardarLocal(nombre) {
     try {
       localStorage.setItem(PREFIX + COLECCIONES[nombre].clave, JSON.stringify(datos[nombre]));
       return true;
     } catch (err) {
-      console.error('[SoyaCore] No se pudo guardar', nombre, err);
-      SoyaCore.ui.toast('No se pudo guardar: el almacenamiento está lleno o bloqueado. Exportá un backup.', 'error');
+      avisarQueNoSeGuardo([nombre], err);
       return false;
     }
+  }
+
+  /** Suma a la lista de la base lo que quedó en localStorage: por id, gana el más nuevo. */
+  function unir(base, local) {
+    if (!base.length) return local.slice();
+    const lista = base.slice();
+    const posicion = new Map(lista.map((r, i) => [r && r.id, i]));
+    local.forEach((r) => {
+      if (!r || typeof r !== 'object') return;
+      const i = r.id != null ? posicion.get(r.id) : undefined;
+      if (i === undefined) insertarOrdenado(lista, r);
+      else if ((Number(r.modificado) || 0) > (Number(lista[i].modificado) || 0)) lista[i] = r;
+    });
+    return lista;
+  }
+
+  /** Copia aparte una colección dañada de localStorage y la deja vacía. Devuelve la clave de la copia. */
+  function apartarDanado(clave) {
+    try {
+      const copia = `${PREFIX}${clave}_dañado_${Date.now()}`;
+      localStorage.setItem(copia, localStorage.getItem(PREFIX + clave));
+      // Solo si la copia quedó guardada se limpia la clave original.
+      localStorage.setItem(PREFIX + clave, '[]');
+      return copia;
+    } catch (_) {
+      return null; // sin espacio: se deja la clave original intacta
+    }
+  }
+
+  async function cargar() {
+    try {
+      meta = Object.assign(meta, JSON.parse(localStorage.getItem(PREFIX + 'meta')) || {});
+    } catch (_) { /* meta dañada: se usan valores por defecto */ }
+
+    db = await abrirBase();
+    let enBase = {};
+    if (db) {
+      try {
+        enBase = await leerBase(db);
+      } catch (err) {
+        console.error('[SoyaCore] No se pudo leer IndexedDB; se usa localStorage', err);
+        try { db.close(); } catch (_) { /* nada */ }
+        db = null;
+      }
+    }
+    modo = db ? 'indexeddb' : 'localStorage';
+
+    const aGuardar = new Set();   // colecciones a escribir en la base al terminar
+    const extras = [];            // copias de colecciones dañadas en la base
+    const migradas = [];          // claves de localStorage que pasan a la base
+    Object.entries(COLECCIONES).forEach(([nombre, def]) => {
+      const estado = { cambio: false };
+      let lista = [];
+      const guardada = enBase[def.clave];
+      if (guardada !== undefined) {
+        if (Array.isArray(guardada)) {
+          lista = guardada;
+        } else {
+          const copia = `${def.clave}_dañado_${Date.now()}`;
+          extras.push([copia, guardada]);
+          estado.cambio = true;
+          errores.push({ nombre, copia, mensaje: 'el contenido no es una lista' });
+          console.error('[SoyaCore] Colección dañada en IndexedDB', def.clave);
+        }
+      }
+      let local = null;
+      try {
+        local = leerLocal(def.clave);
+      } catch (err) {
+        errores.push({ nombre, copia: apartarDanado(def.clave), mensaje: err.message });
+        console.error('[SoyaCore] No se pudo leer', def.clave, err);
+      }
+      if (local) {
+        lista = modo === 'indexeddb' ? unir(lista, local) : local;
+        if (modo === 'indexeddb') { migradas.push(def.clave); estado.cambio = true; }
+      }
+      // Migraciones (v2.8 y otras): se guardan una sola vez, con ids y números normalizados.
+      datos[nombre] = lista.filter((r) => r && typeof r === 'object').map((r) => normalizar(nombre, r, estado));
+      if (estado.cambio) aGuardar.add(nombre);
+    });
+
+    // Versión de prueba: los datos de ejemplo (prueba/datos-ejemplo.js) se ponen acá.
+    const preparar = window.SoyaPrueba && window.SoyaPrueba.prepararDatos;
+    if (typeof preparar === 'function') {
+      const actuales = {};
+      Object.entries(COLECCIONES).forEach(([nombre, def]) => { actuales[def.clave] = datos[nombre]; });
+      let nuevos = null;
+      try { nuevos = preparar(actuales); } catch (err) { console.error('[SoyaCore] Datos de ejemplo', err); }
+      if (nuevos) {
+        Object.entries(COLECCIONES).forEach(([nombre, def]) => {
+          datos[nombre] = (nuevos[def.clave] || []).map((r) => normalizar(nombre, r));
+          aGuardar.add(nombre);
+        });
+      }
+    }
+
+    // Cambios pendientes de subir a la nube (se leen después de los datos de ejemplo,
+    // que pueden borrarlos al renovarse).
+    try { pendientes = JSON.parse(localStorage.getItem(CLAVE_PENDIENTES)) || {}; } catch (_) { pendientes = {}; }
+
+    cargado = true;
+    if (modo === 'indexeddb') {
+      const pares = extras.concat([...aGuardar].map((n) => [COLECCIONES[n].clave, datos[n]]));
+      if (pares.length) {
+        try {
+          await escribirBase(pares);
+          // Recién con todo en la base se libera localStorage.
+          migradas.forEach((clave) => { try { localStorage.removeItem(PREFIX + clave); } catch (_) { /* nada */ } });
+        } catch (err) {
+          avisarQueNoSeGuardo([...aGuardar], err);
+        }
+      }
+      // Pide que el navegador no borre la base solo cuando le falte espacio.
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (_) { /* nada */ }
+    } else {
+      [...aGuardar].forEach(guardarLocal);
+    }
+  }
+
+  /** Guarda una o más colecciones. false si no se pudo (y quien llamó deshace el cambio). */
+  function persistir(...nombres) {
+    if (!nombres.length) return true;
+    if (!cargado) {
+      console.error('[SoyaCore] Se intentó guardar antes de terminar de leer los datos', nombres);
+      return false;
+    }
+    if (modo === 'localStorage') return nombres.every(guardarLocal);
+    if (!db) {
+      if (cerrada) SoyaCore.ui.toast('Esta ventana ya no puede guardar: los datos se borraron o se abrieron en otra ventana. Volvé a abrir la app.', 'error');
+      return false;
+    }
+    try {
+      seguirEscritura(escribirBase(nombres.map((n) => [COLECCIONES[n].clave, datos[n]])), nombres);
+      return true;
+    } catch (err) {
+      avisarQueNoSeGuardo(nombres, err);
+      return false;
+    }
+  }
+
+  /** Borra la base de este navegador (lo usa la versión de prueba para empezar de cero). */
+  function borrarBase() {
+    return new Promise((resolve) => {
+      try {
+        if (db) { db.close(); db = null; }
+        cerrada = true;
+        if (typeof indexedDB === 'undefined' || !indexedDB) { resolve(); return; }
+        const req = indexedDB.deleteDatabase(BASE);
+        req.onsuccess = () => resolve();
+        req.onerror = () => resolve();
+        req.onblocked = () => setTimeout(resolve, 2000); // otra pestaña abierta: se borra al cerrarla
+      } catch (_) {
+        resolve();
+      }
+    });
   }
 
   function guardarMeta() {
@@ -147,8 +384,7 @@
   // Un borrado guarda el registro, para que en la nube quede como "borrado" con su contenido.
   const CLAVE_PENDIENTES = PREFIX + 'sync_pendientes';
   let seguir = false;
-  let pendientes = {};
-  try { pendientes = JSON.parse(localStorage.getItem(CLAVE_PENDIENTES)) || {}; } catch (_) { pendientes = {}; }
+  let pendientes = {}; // se lee en cargar()
   const clavePendiente = (nombre, id) => `${nombre}/${id}`;
 
   function guardarPendientes() {
@@ -222,14 +458,15 @@
       tocadas.add(coleccion);
     });
     guardarPendientes();
-    const ok = [...tocadas].every((c) => persistir(c));
+    const ok = persistir(...tocadas);
     tocadas.forEach(notificar);
     return ok;
   }
 
   /** Deja esta PC sin datos (al pasarla a otra cuenta, cuyos datos se bajan de la nube). */
   function vaciar() {
-    Object.keys(COLECCIONES).forEach((nombre) => { datos[nombre] = []; persistir(nombre); });
+    Object.keys(COLECCIONES).forEach((nombre) => { datos[nombre] = []; });
+    persistir(...Object.keys(COLECCIONES));
     pendientes = {};
     guardarPendientes();
     notificar('*');
@@ -350,10 +587,11 @@
         return n;
       });
     });
-    const ok = Object.keys(COLECCIONES).every(persistir);
+    const ok = persistir(...Object.keys(COLECCIONES)); // en IndexedDB, todo junto: o se guarda todo o nada
     if (!ok) {
       Object.assign(datos, anteriores);
-      Object.keys(COLECCIONES).forEach(persistir);
+      // En localStorage pudo quedar guardada una parte: se vuelve a lo que había.
+      if (modo === 'localStorage') Object.keys(COLECCIONES).forEach(guardarLocal);
       return false;
     }
     Object.keys(COLECCIONES).forEach((nombre) => {
@@ -365,9 +603,17 @@
     return true;
   }
 
-  cargar();
+  /** Se cumple cuando terminaron de leerse los datos (la app arranca recién ahí). */
+  const listo = cargar().catch((err) => {
+    console.error('[SoyaCore] No se pudieron leer los datos', err);
+    errores.push({ nombre: 'datos', copia: null, mensaje: err.message });
+  });
 
   SoyaCore.store = {
+    listo,
+    guardado,
+    dondeGuarda: () => modo,
+    borrarBase,
     todos,
     buscar,
     agregar,

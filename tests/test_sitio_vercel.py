@@ -1,7 +1,7 @@
 """Sitio para Vercel (dist/web): la app en / y la versión de prueba en /prueba/, servidas por http."""
 import asyncio, subprocess, sys, time, json
 from playwright.async_api import async_playwright
-from comun import DIST, VERSION, arg, terminar
+from comun import DIST, VERSION, arg, terminar, leer
 DIR, VER = arg(1, DIST / 'web'), arg(2, VERSION)
 res = []
 def check(n, c, x=''):
@@ -25,7 +25,7 @@ async def main():
             check("la app está vacía y sin cartel de prueba", await page.locator('#tbody-ingresos tr td[colspan]').count() >= 0 and await page.locator('#prueba-sugerir').count() == 0)
             await page.fill('#in-empresa', 'Real SA'); await page.fill('#in-conductor', 'Pepe'); await page.fill('#in-bruto', '30000'); await page.fill('#in-tara', '10000'); await page.dispatch_event('#in-tara', 'input')
             await page.click('#in-enviar'); await page.wait_for_timeout(200)
-            real = await page.evaluate("JSON.parse(localStorage.getItem('soya_camiones')).length")
+            real = await page.evaluate(leer('camiones') + '.length')
             check("se carga un camión en la app", real == 1)
             # La versión de prueba
             await page.goto('http://localhost:8770/prueba'); await page.wait_for_timeout(800)
@@ -34,11 +34,11 @@ async def main():
             await page.click('#prueba-bienvenida button:has-text("Empezar a probar")')
             filas = await page.locator('#tbody-ingresos tr').count()
             check("la prueba trae sus datos de ejemplo, sin el camión de la app", filas > 10 and 'Real SA' not in await page.inner_text('#tbody-ingresos'))
-            claves = await page.evaluate("Object.keys(localStorage)")
-            check("los datos de la prueba van aparte", any(k.startswith('prueba:soya_camiones') for k in claves) and 'soya_camiones' in claves, str(sorted(claves))[:120])
+            bases = sorted(b['name'] for b in await page.evaluate("indexedDB.databases()"))
+            check("los datos de la prueba van aparte (otra base)", bases == ['gestion-aceitera', 'prueba:gestion-aceitera'], str(bases))
             # De vuelta en la app
             await page.goto('http://localhost:8770/'); await page.wait_for_timeout(500)
-            check("la app sigue con lo suyo", await page.evaluate("JSON.parse(localStorage.getItem('soya_camiones')).length") == 1 and 'Real SA' in await page.inner_text('#tbody-ingresos'))
+            check("la app sigue con lo suyo", await page.evaluate(leer('camiones') + '.length') == 1 and 'Real SA' in await page.inner_text('#tbody-ingresos'))
             check("sin errores, bloqueos ni archivos faltantes", not errs and not csp and not fallos, str(errs[:2] + csp[:2] + fallos[:3]))
             check("no pide nada de afuera", not ext, str(ext[:3]))
             await b.close()

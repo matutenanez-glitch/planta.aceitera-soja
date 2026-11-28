@@ -116,19 +116,24 @@
   $('#app-version').textContent = 'v' + config.version;
   icons.render();
   dibujarBotonTema();
-  Object.values(views).forEach((v) => v.init());
-  SoyaCore.comprobantes.init();
-  SoyaCore.cuenta.init();
+  // Los datos se leen de la base del navegador (IndexedDB), que tarda unos milisegundos:
+  // las pantallas arrancan cuando ya están.
+  store.listo.then(() => {
+    Object.values(views).forEach((v) => v.init());
+    SoyaCore.comprobantes.init();
+    SoyaCore.cuenta.init();
 
-  store.errores().forEach((err) => {
-    alerta(
-      `No se pudieron leer los datos de "${store.etiqueta(err.nombre)}": el contenido guardado está dañado. ` +
-      (err.copia
-        ? `Se guardó una copia del contenido dañado en la clave "${err.copia}" y la sección arrancó vacía. Importá tu último backup o pedí ayuda para recuperarla.`
-        : 'La sección arrancó vacía y no se tocó el contenido original. Exportá un backup y pedí ayuda.')
-    );
+    store.errores().forEach((err) => {
+      alerta(
+        `No se pudieron leer los datos de "${store.etiqueta(err.nombre)}": el contenido guardado está dañado. ` +
+        (err.copia
+          ? `Se guardó una copia del contenido dañado en la clave "${err.copia}" y la sección arrancó vacía. Importá tu último backup o pedí ayuda para recuperarla.`
+          : 'La sección arrancó vacía y no se tocó el contenido original. Exportá un backup y pedí ayuda.')
+      );
+    });
+
+    actualizarPanelDatos();
+    mostrar('recepcion');
+    document.documentElement.dataset.listo = '1';
   });
-
-  actualizarPanelDatos();
-  mostrar('recepcion');
 })(window.SoyaCore = window.SoyaCore || {});

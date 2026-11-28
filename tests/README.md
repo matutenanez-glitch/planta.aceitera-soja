@@ -21,7 +21,7 @@ npm test -- recepcion        # solo las que tienen "recepcion" en el nombre
 python tests/test_recepcion.py   # una sola, directo
 ```
 
-Al final dice cuántas comprobaciones pasaron (`198/198 comprobaciones OK`) y, si algo falló,
+Al final dice cuántas comprobaciones pasaron (por ejemplo `222/222 comprobaciones OK`) y, si algo falló,
 qué prueba y qué comprobación. Las capturas y los PDF que generan quedan en `tests/salida/`
 (no se suben a GitHub).
 
@@ -32,6 +32,7 @@ cualquier día que se corran.
 
 | Archivo | Qué prueba | Sobre |
 |---|---|---|
+| `test_almacenamiento.py` | Datos en IndexedDB: paso automático desde la 2.27 (localStorage), lo nuevo queda guardado, se suman datos que deje una versión vieja, 30.000 viajes (más de lo que entra en localStorage) abren rápido, colección dañada, sin IndexedDB sigue con localStorage | `app/` |
 | `test_recepcion.py` | Fichas de camión: 3 camiones a la vez, viajes como escalones, completar con Enter, lo escrito no se pierde, Terminar y un solo PDF con todos los viajes, que no se mezclen camiones, Reabrir, al otro día, totales | `app/` |
 | `test_mantenimiento.py` | La semana con tildes por equipo (tildar, destildar, "Tildar todos", semanas pasadas), "Qué se usó", historial, Estado de equipos y resumen | `app/` |
 | `test_mantenimiento_general.py` | Repuestos de **todo** el mantenimiento juntos: stock, resumen de la semana, sin tildar equipos, corregir, atajos | `app/` |
@@ -45,6 +46,10 @@ cualquier día que se corran.
 | `test_graficos.py` | Los gráficos del Resumen del mes entran en su recuadro y las fechas no se pisan (1280, 1366 y 1920 px) | `dist/web/` |
 
 `comun.py` tiene las rutas del proyecto y la versión (se lee de `package.json`).
+
+## Datos en las pruebas
+
+Desde la 2.28 la app guarda en IndexedDB. Para preparar datos, `comun.py` tiene `SEMBRAR` (borra todo y deja los datos de la prueba en localStorage; al recargar, la app los pasa a IndexedDB, como al actualizar desde la 2.27) y `BORRAR_DATOS`. Para leer lo guardado, `leer('camiones')` (usa `SoyaCore.store`). `recargar(page)` espera a que termine de guardarse lo pendiente antes de recargar.
 
 ## Agregar una prueba
 

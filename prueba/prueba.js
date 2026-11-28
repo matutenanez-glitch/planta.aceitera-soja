@@ -88,8 +88,8 @@
     });
     return el('div', { className: 'space-y-1' }, [b, el('p', { className: 'text-xs text-slate-500', text: ayuda })]);
   }
-  const reiniciar = (sinEjemplo) => {
-    window.SoyaPrueba.borrarTodo();
+  const reiniciar = async (sinEjemplo) => {
+    await window.SoyaPrueba.borrarTodo();
     if (sinEjemplo) localStorage.setItem('soya_sin_ejemplo', '1');
     localStorage.setItem('soya_prueba_bienvenida', '1');
     location.reload();
@@ -132,7 +132,8 @@
     texto.focus();
   });
   botonDatos.addEventListener('click', () => dDatos.showModal());
-  document.title = 'Gestión Aceitera (prueba)';
+  // Después de que arranque la app (que pone el título de la primera pantalla).
+  SoyaCore.store.listo.then(() => { document.title = 'Gestión Aceitera (prueba)'; });
 
   SoyaCore.icons.render(header);
   [dSugerencia, dDatos, dBienvenida].forEach((d) => SoyaCore.icons.render(d));

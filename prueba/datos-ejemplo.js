@@ -6,22 +6,37 @@
  * Se cargan la primera vez, si el navegador no tiene datos. Si tiene datos de
  * ejemplo de otra versión, los reemplaza; si tiene datos reales, no toca nada.
  * Con localStorage "soya_sin_ejemplo" (lo pone "Empezar de cero") no carga nada.
+ *
+ * Desde la 2.28 los datos están en IndexedDB, que se lee de forma asíncrona: por eso
+ * este archivo no los escribe; deja SoyaPrueba.prepararDatos, que store.js llama al
+ * terminar de leer, con lo que hay, y que devuelve los datos de ejemplo o null.
  */
 (function () {
   'use strict';
-  try {
-    const VERSION_DEMO = '2.27.0';
-    if (localStorage.getItem('soya_sin_ejemplo')) return;
-    const CLAVES = ['soya_produccion', 'soya_camiones', 'soya_expeller', 'soya_secadora', 'soya_mantenimiento', 'soya_aceite_despachos', 'soya_stock_items', 'soya_stock_movimientos'];
-    const hayDatos = CLAVES.some((k) => localStorage.getItem(k));
-    if (hayDatos) {
-      // Si son datos de ejemplo viejos, se reemplazan; si no, no se toca nada.
-      const prod = JSON.parse(localStorage.getItem('soya_produccion') || '[]');
-      const esDemo = prod.length > 0 && prod.every((p) => String(p.id).startsWith('demo-'));
-      if (!esDemo || localStorage.getItem('soya_demo') === VERSION_DEMO) return;
-      CLAVES.concat(['soya_demo', 'soya_sync_pendientes', 'demo_nube']).forEach((k) => localStorage.removeItem(k));
-    }
+  const VERSION_DEMO = '2.27.0';
+  const CLAVES = ['produccion', 'camiones', 'expeller', 'secadora', 'mantenimiento', 'aceite_despachos', 'stock_items', 'stock_movimientos'];
 
+  /** actuales = { camiones: [...], ... } → datos de ejemplo para reemplazar, o null. */
+  function prepararDatos(actuales) {
+    try {
+      if (localStorage.getItem('soya_sin_ejemplo')) return null;
+      const hayDatos = CLAVES.some((k) => (actuales[k] || []).length);
+      if (hayDatos) {
+        // Si son datos de ejemplo viejos, se reemplazan; si no, no se toca nada.
+        const prod = actuales.produccion || [];
+        const esDemo = prod.length > 0 && prod.every((p) => String(p.id).startsWith('demo-'));
+        if (!esDemo || localStorage.getItem('soya_demo') === VERSION_DEMO) return null;
+        ['soya_demo', 'soya_sync_pendientes', 'demo_nube'].forEach((k) => localStorage.removeItem(k));
+      }
+      const datos = crearEjemplo();
+      localStorage.setItem('soya_demo', VERSION_DEMO);
+      return datos;
+    } catch (_) {
+      return null; /* sin almacenamiento disponible: la app arranca vacía */
+    }
+  }
+
+  function crearEjemplo() {
     const pad = (n) => String(n).padStart(2, '0');
     const fecha = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     const iso = (d) => fecha(d).slice(0, 10);
@@ -147,12 +162,13 @@
       mant(desdeLunes - 1, 16, 40, eq('L1-CR-CHIMANGO-ACEITE', 'Caja reductora chimango aceite', 'L1', 'Reductor'), 'Se completó el aceite', 'operativo', '', [{ itemId: aceiteVG.id, nombre: aceiteVG.nombre, unidad: 'litros', cantidad: 4 }]);
     }
 
-    const set = (k, val) => localStorage.setItem('soya_' + k, JSON.stringify(val.sort((a, b) => a.fecha.localeCompare(b.fecha))));
-    set('camiones', camiones); set('expeller', expeller); set('secadora', secadora); set('produccion', produccion);
-    set('mantenimiento', mantenimiento); set('aceite_despachos', aceite);
-    set('stock_items', items); set('stock_movimientos', movs);
-    localStorage.setItem('soya_demo', VERSION_DEMO);
-  } catch (_) {
-    /* sin almacenamiento disponible: la app arranca vacía */
+    const orden = (val) => val.sort((a, b) => a.fecha.localeCompare(b.fecha));
+    return {
+      camiones: orden(camiones), expeller: orden(expeller), secadora: orden(secadora), produccion: orden(produccion),
+      mantenimiento: orden(mantenimiento), aceite_despachos: orden(aceite),
+      stock_items: orden(items), stock_movimientos: orden(movs),
+    };
   }
+
+  window.SoyaPrueba = Object.assign(window.SoyaPrueba || {}, { prepararDatos });
 })();

@@ -415,6 +415,7 @@
     const uid = sesion.uid;
     enCurso = (async () => {
       try {
+        await store.listo; // nunca antes de tener los datos de esta PC
         const denegadas = await bajar(uid);
         const rechazados = await subir(uid, denegadas);
         if (denegadas.size === store.colecciones().length) {
@@ -456,11 +457,14 @@
   window.addEventListener('online', () => sesion && sincronizar());
 
   // Al abrir: si esta PC está vinculada, sigue anotando los cambios aunque no haya sesión.
+  // Se sincroniza recién cuando terminaron de leerse los datos de esta PC.
   store.seguirCambios(!!leerJSON(K_VINCULO));
-  if (configurada() && sesion) {
-    arrancarReloj();
-    setTimeout(sincronizar, 500);
-  }
+  store.listo.then(() => {
+    if (configurada() && sesion) {
+      arrancarReloj();
+      setTimeout(sincronizar, 500);
+    }
+  });
 
   SoyaCore.nube = {
     info,
