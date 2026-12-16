@@ -48,15 +48,21 @@ async def main():
         # ---------- Dónde descarga ----------
         check("Nuevo camión: 'Dónde descarga' con Silo 1 elegido", await page.is_visible('#in-destino-campo') and await page.get_attribute('#form-ingreso [data-destino=silo1]', 'aria-pressed') == 'true')
         await page.fill('#in-carga', 'Insumos'); await page.dispatch_event('#in-carga', 'input')
-        check("si no es soja, no pregunta dónde descarga", await page.is_hidden('#in-destino-campo'))
+        check("otra carga: se elige sola 'No descarga'", await page.get_attribute('#form-ingreso [data-destino=ninguno]', 'aria-pressed') == 'true')
         await page.fill('#in-carga', 'Soja'); await page.dispatch_event('#in-carga', 'input')
+        check("al volver a Soja vuelve al Silo 1", await page.get_attribute('#form-ingreso [data-destino=silo1]', 'aria-pressed') == 'true')
         await camion(page, 'Agro Uno', '40000', '10000')
         r = (await page.evaluate(camiones))[-1]
         check("el camión de soja guarda que descargó en el Silo 1", r['destino'] == 'silo1' and r['neto'] == 30000, str(r.get('destino')))
         check("Recepción muestra el silo", '30,0 tn' in await page.inner_text('#rec-silo') and 'falta cargar la capacidad' in (await page.inner_text('#rec-silo')).lower(), await page.inner_text('#rec-silo'))
         check("el escalón del viaje dice adónde fue", await page.inner_text(f'[data-destino-viaje="{r["id"]}"]') == 'Silo 1')
         await camion(page, 'Insumos SA', '9000', '5000', carga='Insumos')
-        check("un camión que no es soja no tiene destino ni suma al silo", (await page.evaluate(camiones))[-1]['destino'] is None and await page.evaluate(silo_kg) == 30000)
+        check("un camión con otra carga queda 'No descarga' y no suma al silo", (await page.evaluate(camiones))[-1]['destino'] == 'ninguno' and await page.evaluate(silo_kg) == 30000)
+        await camion(page, 'De paso SA', '41000', '11000', destino='ninguno')
+        ult = (await page.evaluate(camiones))[-1]
+        check("soja que no se descarga en la planta: no suma al silo ni a la soja de hoy", ult['destino'] == 'ninguno' and ult['carga'] == 'Soja' and await page.evaluate(silo_kg) == 30000 and await page.inner_text('#rec-hoy-kg') == '30.000 kg', await page.inner_text('#rec-hoy-kg'))
+        check("su escalón dice 'No descarga'", await page.inner_text(f'[data-destino-viaje="{ult["id"]}"]') == 'No descarga')
+        await page.click('#form-ingreso [data-destino=silo1]')
 
         # ---------- Capacidad y aviso ----------
         await page.click('[data-ir=silo]'); await page.wait_for_timeout(150)
@@ -93,6 +99,8 @@ async def main():
         await page.click(f'[data-destino-viaje="{ficha["id"]}"]'); await page.wait_for_timeout(150)
         check("tocando el destino del escalón se cambia a la secadora (y deja de sumar)", await page.evaluate(f"SoyaCore.store.buscar('ingresos', '{ficha['id']}').destino") == 'secadora' and await page.evaluate(silo_kg) == 30000)
         await page.click(f'[data-destino-viaje="{ficha["id"]}"]'); await page.wait_for_timeout(150)
+        check("el siguiente toque: 'No descarga'", await page.evaluate(f"SoyaCore.store.buscar('ingresos', '{ficha['id']}').destino") == 'ninguno' and await page.evaluate(silo_kg) == 30000)
+        await page.click(f'[data-destino-viaje="{ficha["id"]}"]'); await page.wait_for_timeout(150)
         check("y se vuelve al silo", await page.evaluate(silo_kg) == 65000)
 
         # ---------- Vaciar y corregir ----------
@@ -122,7 +130,7 @@ async def main():
         check("todo queda guardado al recargar", await page.evaluate(silo_kg) == 25000 and await page.inner_text('#silo-porcentaje') == '25%')
         await page.click('#nav [data-view=inicio]'); await page.wait_for_timeout(150)
         check("Inicio muestra el silo y lo último que descargó", '25%' in await page.inner_text('#ini-silo') and 'Después SA' in await page.inner_text('#ini-silo'))
-        check("Inicio: camiones en planta (fichas sin Terminar)", (await page.inner_text('#ini-camiones [data-numero]')) == '5 en planta' and 'Lleno SA' in await page.inner_text('#ini-camiones'), await page.inner_text('#ini-camiones [data-numero]'))
+        check("Inicio: camiones en planta (fichas sin Terminar)", (await page.inner_text('#ini-camiones [data-numero]')) == '6 en planta' and 'Agro Uno' in await page.inner_text('#ini-camiones'), await page.inner_text('#ini-camiones [data-numero]'))
         check("sin errores", not errs, str(errs[:3]))
         await b.close()
     return res

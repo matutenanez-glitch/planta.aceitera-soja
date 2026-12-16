@@ -42,7 +42,10 @@
     <!-- ============================================================
          1. BARRA LATERAL: marca, navegación y estado de los datos
          ============================================================ -->
-    <aside class="glass-panel z-20 flex w-64 shrink-0 flex-col overflow-hidden border-r border-slate-800">
+    <!-- En pantallas angostas (menos de 1024 px: tablet, celular, el panel de Claude) la barra
+         se esconde y se abre con el botón "Menú" del encabezado (2.29.1). -->
+    <div id="menu-fondo" class="fixed inset-0 z-30 bg-black/60 lg:hidden" hidden></div>
+    <aside id="menu-lateral" class="glass-panel fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 -translate-x-full flex-col overflow-hidden border-r border-slate-800 transition-transform lg:static lg:z-20 lg:translate-x-0">
         <div class="flex h-20 shrink-0 items-center gap-3 border-b border-slate-800/60 px-6">
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-brand-400 to-brand-600">
                 <i data-lucide="droplet" class="h-6 w-6 text-slate-900"></i>
@@ -132,25 +135,28 @@
          de una fila, el formulario pasa a "modo edición".
          ============================================================ -->
     <main class="relative flex flex-1 flex-col overflow-y-auto">
-        <header class="glass-panel sticky top-0 z-10 flex h-20 shrink-0 items-center justify-between border-b border-slate-800 px-8">
-            <h2 id="page-title" tabindex="-1" class="flex items-center gap-3 text-xl font-semibold text-slate-100 focus:outline-hidden">
-                <i id="page-icon" data-lucide="truck" class="text-brand-400"></i>
-                <span id="page-name">Recepción de Camiones</span>
-            </h2>
-            <div class="flex items-center gap-2">
+        <header class="glass-panel sticky top-0 z-10 flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-800 px-4 py-3 sm:px-6 lg:h-20 lg:px-8">
+            <div class="flex min-w-0 items-center gap-2">
+                <button type="button" id="btn-menu" class="btn-icon shrink-0 lg:hidden" aria-label="Abrir el menú" aria-controls="menu-lateral" aria-expanded="false"><i data-lucide="menu" class="h-5 w-5"></i></button>
+                <h2 id="page-title" tabindex="-1" class="flex min-w-0 items-center gap-3 text-lg font-semibold text-slate-100 focus:outline-hidden sm:text-xl">
+                    <i id="page-icon" data-lucide="truck" class="shrink-0 text-brand-400"></i>
+                    <span id="page-name" class="truncate">Recepción de Camiones</span>
+                </h2>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
                 <button type="button" id="btn-tema" class="btn-sm" aria-pressed="false">
-                    <i data-lucide="sun" class="h-3.5 w-3.5" data-tema-icono></i> <span data-tema-texto>Modo día</span>
+                    <i data-lucide="sun" class="h-3.5 w-3.5" data-tema-icono></i> <span data-tema-texto class="hidden xl:inline">Modo día</span>
                 </button>
-                <div class="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-slate-300 shadow-inner">
+                <div class="hidden items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-slate-300 shadow-inner md:flex">
                     <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" aria-hidden="true"></span>
                     <span id="app-version" class="text-xs font-medium">v—</span>
                 </div>
             </div>
         </header>
 
-        <div id="alertas" class="space-y-3 px-8 pt-6 empty:hidden"></div>
+        <div id="alertas" class="space-y-3 px-4 pt-6 empty:hidden sm:px-6 lg:px-8"></div>
 
-        <div class="flex-1 p-8">
+        <div class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
 
             <!-- 2.1 RECEPCIÓN DE CAMIONES ------------------------------------------ -->
             <section id="view-recepcion" class="view" aria-label="Recepción de camiones" hidden>
@@ -214,11 +220,12 @@
                             </div>
                             <div id="in-destino-campo">
                                 <p class="field-label">Dónde descarga</p>
-                                <div class="grid grid-cols-2 gap-2" role="group" aria-label="Dónde descarga la soja">
-                                    <button type="button" class="seg py-2" data-destino="silo1" aria-pressed="true"><i data-lucide="cylinder" class="h-3.5 w-3.5"></i> Silo 1</button>
-                                    <button type="button" class="seg py-2" data-destino="secadora" aria-pressed="false"><i data-lucide="flame" class="h-3.5 w-3.5"></i> Secadora</button>
+                                <div class="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2" role="group" aria-label="Dónde descarga el camión">
+                                    <button type="button" class="seg px-1 py-2" data-destino="silo1" aria-pressed="true"><i data-lucide="cylinder" class="h-3.5 w-3.5 shrink-0"></i> Silo 1</button>
+                                    <button type="button" class="seg px-1 py-2" data-destino="secadora" aria-pressed="false"><i data-lucide="flame" class="h-3.5 w-3.5 shrink-0"></i> Secadora</button>
+                                    <button type="button" class="seg px-1 py-2" data-destino="ninguno" aria-pressed="false"><i data-lucide="circle-x" class="h-3.5 w-3.5 shrink-0"></i> No descarga</button>
                                 </div>
-                                <p class="field-hint">Casi siempre al Silo 1. A la secadora, si está secando y se descarga directo por la fosa.</p>
+                                <p class="field-hint">Casi siempre al Silo 1; a la secadora si está secando (por la fosa). <b>No descarga</b>: camiones con otra carga o que no se vacían en la planta (no suman al silo ni a la soja ingresada).</p>
                             </div>
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
@@ -414,13 +421,13 @@
 
             <!-- SILO 1 (2.29) ------------------------------------------------------- -->
             <section id="view-silo" class="view" aria-label="Silo 1" hidden>
-                <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
                     <div class="glass-panel col-span-1 rounded-2xl p-6">
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <h3 class="flex items-center gap-2 text-lg font-bold text-slate-200"><i data-lucide="cylinder" class="h-5 w-5 text-brand-400"></i> Silo 1</h3>
                             <span id="silo-estado" class="chip"></span>
                         </div>
-                        <div class="mt-4 flex items-center gap-6">
+                        <div class="mt-4 flex flex-wrap items-center gap-6">
                             <div id="silo-dibujo" class="shrink-0"></div>
                             <div class="space-y-3">
                                 <div>
@@ -446,7 +453,7 @@
                         <button type="button" id="silo-config" class="link-btn mt-3 text-xs">Capacidad y aviso para secar</button>
                     </div>
 
-                    <div class="glass-panel col-span-1 rounded-2xl p-6 lg:col-span-2">
+                    <div class="glass-panel col-span-1 rounded-2xl p-6 xl:col-span-2">
                         <h3 class="flex items-center gap-2 font-semibold text-slate-200"><i data-lucide="truck" class="h-4 w-4 text-brand-400"></i> Lo que entró al silo</h3>
                         <p id="silo-desde" class="mt-1 text-xs text-slate-400"></p>
                         <p id="silo-entradas-total" class="mt-3 text-sm font-semibold text-slate-200"></p>
@@ -806,8 +813,8 @@
                         <p class="mb-4 text-xs text-slate-400">Aceite, grasa y repuestos que se usaron. Salen del stock solos.</p>
                         <form id="form-mantenimiento" class="space-y-4 text-sm" autocomplete="off">
                             <div>
-                                <div class="grid grid-cols-2 gap-2" role="group" aria-label="Para qué se usó">
-                                    <button type="button" class="seg" data-para="general" aria-pressed="true">Todo el mantenimiento</button>
+                                <div class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2" role="group" aria-label="Para qué se usó">
+                                    <button type="button" class="seg px-2" data-para="general" aria-pressed="true">Todo el mantenimiento</button>
                                     <button type="button" class="seg" data-para="equipo" aria-pressed="false">Un equipo</button>
                                 </div>
                                 <p id="mant-para-ayuda" class="field-hint"></p>
@@ -824,7 +831,7 @@
                             </div>
                             <fieldset class="min-w-0 space-y-2 rounded-xl border border-slate-800 bg-slate-900/40 p-3">
                                 <legend class="px-1 text-slate-400">Se usó</legend>
-                                <div class="grid grid-cols-3 gap-2">
+                                <div class="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2">
                                     <button type="button" class="btn-sm" data-agregar-uso="aceite"><i data-lucide="droplet" class="h-3.5 w-3.5"></i> Aceite</button>
                                     <button type="button" class="btn-sm" data-agregar-uso="grasa"><i data-lucide="beaker" class="h-3.5 w-3.5"></i> Grasa</button>
                                     <button type="button" class="btn-sm" data-agregar-uso="repuesto"><i data-lucide="cog" class="h-3.5 w-3.5"></i> Repuesto</button>
@@ -1185,7 +1192,7 @@
             <button type="button" id="comp-whatsapp" class="btn-sm py-2"><i data-lucide="message-circle" class="h-3.5 w-3.5"></i> WhatsApp</button>
             <button type="button" id="comp-correo" class="btn-sm py-2"><i data-lucide="mail" class="h-3.5 w-3.5"></i> Correo</button>
         </div>
-        <p id="comp-ayuda" class="px-5 pb-4 text-[11px] text-slate-500">WhatsApp y Correo abren el mensaje con los datos escritos. Para mandar el PDF, adjuntá el archivo descargado (o usá "Compartir" si la PC lo permite).</p>
+        <p id="comp-ayuda" class="px-5 pb-4 text-[11px] text-slate-500"><b>WhatsApp</b> y <b>Compartir</b> mandan el PDF: se abre el menú para compartir de la PC o el celular, y ahí se elige WhatsApp (o lo que quieras). Si el equipo no lo permite, se descarga el PDF y se abre WhatsApp para adjuntarlo. <b>Correo</b> abre el mensaje y descarga el PDF para adjuntarlo.</p>
     </dialog>
 
     <!-- Cuenta del dueño y copia en la nube (js/cuenta.js) -->

@@ -7,7 +7,7 @@
   'use strict';
 
   SoyaCore.config = Object.freeze({
-    version: '2.29.0',
+    version: '2.29.1',
     locale: 'es-AR',
 
     /** Cuántas filas muestran las tablas de "últimos registros". */
@@ -172,7 +172,8 @@
     silo: {
       nombre: 'Silo 1',
       umbralSecar: 60,
-      destinos: { silo1: 'Silo 1', secadora: 'Secadora' },
+      // 'ninguno' (2.29.1): camiones con otra carga, o que no se vacían en la planta: no suman a nada.
+      destinos: { silo1: 'Silo 1', secadora: 'Secadora', ninguno: 'No descarga' },
     },
 
     /** Cómo puede quedar un equipo después de una intervención. */

@@ -34,9 +34,26 @@
 
   SoyaCore.navegar = (vista) => mostrar(vista, { foco: false });
 
+  // ---------- Menú en pantallas angostas (2.29.1) ----------
+  // Debajo de 1024 px la barra lateral se esconde y se abre con "Menú"; al elegir una
+  // pantalla, tocar afuera o apretar Escape, se cierra. En pantallas anchas está siempre.
+  const lateral = $('#menu-lateral');
+  const fondo = $('#menu-fondo');
+  function menu(abrir) {
+    lateral.classList.toggle('-translate-x-full', !abrir);
+    fondo.hidden = !abrir;
+    $('#btn-menu').setAttribute('aria-expanded', String(abrir));
+    if (abrir) { const actual = lateral.querySelector('[aria-current]'); if (actual) actual.focus(); }
+  }
+  $('#btn-menu').addEventListener('click', () => menu(lateral.classList.contains('-translate-x-full')));
+  fondo.addEventListener('click', () => menu(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !fondo.hidden) menu(false); });
+
   $('#nav').addEventListener('click', (e) => {
     const boton = e.target.closest('[data-view]');
-    if (boton) mostrar(boton.dataset.view, { foco: true });
+    if (!boton) return;
+    menu(false);
+    mostrar(boton.dataset.view, { foco: true });
   });
 
   // Enlaces internos entre vistas (por ejemplo, "Registrar retiro de aceite")

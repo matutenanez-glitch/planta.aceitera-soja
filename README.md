@@ -104,7 +104,7 @@ archivo/                 versiones anteriores y el circuito de tanques (en pausa
 - **Informe por empresa en PDF.** Está en el botón de la tabla. Lista los camiones de una empresa (o de todas) en un período, con el total de kg y la humedad promedio. Si son muchos, ocupa varias páginas.
 - **Datos de la planta.** El nombre, el CUIT, la dirección y el teléfono que salen en los PDF se completan una vez y quedan guardados en esa PC.
 - **Los PDF se generan en la PC** (`app/js/pdf.js`), sin internet y sin librerías externas.
-- **Silo 1** (2.29): en cada camión de soja se elige **dónde descarga**: en el **Silo 1** (casi siempre) o **directo en la secadora** (cuando está secando y se descarga por la fosa). El viaje siguiente de la misma ficha va al mismo lugar, y tocando el destino en el escalón se cambia. Arriba de Recepción se ve cuánto tiene el Silo 1, y la pantalla **Silo 1** lo muestra dibujado, con:
+- **Silo 1** (2.29): en cada camión se elige **dónde descarga**: en el **Silo 1** (casi siempre), **directo en la secadora** (cuando está secando y se descarga por la fosa) o **No descarga** (2.29.1: otra carga, o un camión que no se vacía en la planta; no suma al silo ni a la soja ingresada). El viaje siguiente de la misma ficha va al mismo lugar, y tocando el destino en el escalón se cambia. Arriba de Recepción se ve cuánto tiene el Silo 1, y la pantalla **Silo 1** lo muestra dibujado, con:
     - las toneladas y, con la **capacidad** cargada, el porcentaje; cuando pasa el **% para secar** (60%, se puede cambiar) avisa que ya se puede empezar a secar, y al 95% que está lleno;
     - **Se vació en la secadora** (con lo que quedó, si quedó algo) y **Corregir el nivel** (si se midió): desde ahí vuelve a sumar con cada camión;
     - lo que entró desde el último vaciado, camión por camión, y lo que fue directo a la secadora hoy.
@@ -285,6 +285,10 @@ npm run test:archivo # prueba el cálculo del circuito de tanques (archivado)
 
 ## Historial
 
+- **2.29.1**:
+  - **No descarga:** en "Dónde descarga" hay una tercera opción para los camiones con otra carga o que no se vacían en la planta (con otra carga se elige sola). No suman al silo ni a la soja ingresada. El destino del escalón pasa por Silo 1 → Secadora → No descarga.
+  - **Pantallas angostas** (el panel de Claude, una tablet, un celular): debajo de 1024 px el menú se esconde y se abre con el botón **Menú**; el encabezado se achica (los botones quedan con su ícono) y nada se sale de su recuadro. En el celular, los escalones de cada camión se corren de costado.
+  - **WhatsApp manda el PDF:** abre el menú de compartir del sistema con el archivo (se elige WhatsApp), como Compartir. Si el equipo no lo permite, se descarga el PDF y se abre WhatsApp para adjuntarlo.
 - **2.29.0**: para presentar la versión de prueba:
   - **Inicio:** la app abre en un resumen de hoy (Silo 1, camiones en planta, aceite de hoy y turnos sin cargar, mantenimiento en curso y pendientes, repuestos para reponer), con un botón a cada pantalla. La pantalla queda en la dirección (`…/#recepcion`): al recargar se vuelve a la misma.
   - **Silo 1:** en cada camión de soja se elige si descarga en el Silo 1 o directo en la secadora; el silo muestra cuánto se va llenando (capacidad, % para secar, vaciado y corrección).

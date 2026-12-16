@@ -15,7 +15,8 @@
  *   terminado   true en el último viaje cuando se tocó "Terminar"
  *   fechaTara   hora de la tara; fechaBruto: hora del bruto si se pesó después de la tara
  * La humedad es opcional. Mientras falta un peso, el viaje no suma a los totales.
- *   destino     (2.29) dónde descargó la soja: 'silo1' o 'secadora' (ver views/silo.js);
+ *   destino     (2.29) dónde descargó: 'silo1', 'secadora' o 'ninguno' (2.29.1: otra carga o
+ *               no se vació en la planta; no suma al silo ni a la soja ingresada);
  *               el viaje nuevo de una ficha sigue el destino del anterior, y se cambia
  *               tocando el destino en su escalón.
  */
@@ -25,8 +26,10 @@
   const { $, $$, el, fmt, num, hoy, ahora, toast, tablaRegistros, editorFormulario, guardarRegistro } = SoyaCore.ui;
   const store = SoyaCore.store;
 
-  /** Un ingreso es de soja si su carga dice "soja" (o no tiene carga: datos viejos). */
-  const esSoja = (c) => String(c.carga || 'Soja').toLowerCase().includes('soja');
+  /** La carga dice "soja" (o no tiene carga: datos viejos). */
+  const cargaSoja = (c) => String(c.carga || 'Soja').toLowerCase().includes('soja');
+  /** Soja que entró a la planta: carga de soja que se descargó (no la de "No descarga", 2.29.1). */
+  const esSoja = (c) => cargaSoja(c) && c.destino !== 'ninguno';
   const tieneHumedad = (c) => c.humedad != null && c.humedad !== '' && !isNaN(Number(c.humedad));
   /** Viaje al que todavía le falta un peso (no tiene neto). */
   const enPlanta = (c) => c.neto == null || c.neto === '' || isNaN(Number(c.neto));
@@ -90,8 +93,11 @@
 
   // ---------- Dónde descarga (2.29) ----------
   const DESTINOS = SoyaCore.config.silo.destinos;
-  /** Destino de un viaje nuevo de la ficha: el del viaje anterior (o el Silo 1). */
-  const destinoDe = (base) => (esSoja(base) ? base.destino || 'silo1' : null);
+  /** Destino de un viaje nuevo de la ficha: el del viaje anterior (o el Silo 1 si es soja). */
+  const destinoDe = (base) => base.destino || (cargaSoja(base) ? 'silo1' : 'ninguno');
+  const SIGUIENTE = { silo1: 'secadora', secadora: 'ninguno', ninguno: 'silo1' };
+  const ICONO_DESTINO = { silo1: 'cylinder', secadora: 'flame', ninguno: 'circle-x' };
+  const CLASE_DESTINO = { silo1: 'border-brand-500/50 text-brand-300', secadora: 'border-orange-400/60 text-orange-300', ninguno: 'border-slate-500 text-slate-400' };
   /** Nivel del silo para sumar al aviso de un viaje que descargó en el silo. */
   function sufijoSilo(r) {
     const silo = SoyaCore.views.silo;
@@ -99,17 +105,18 @@
     const e = silo.estado();
     return ` Silo 1: ${fmt.toneladas(e.kg)}${e.porcentaje != null ? ` (${fmt.entero(e.porcentaje)}%)` : ''}.`;
   }
-  /** Chip con el destino de un viaje; tocándolo se cambia (Silo 1 ↔ Secadora). */
+  /** Chip con el destino de un viaje; tocándolo se cambia (Silo 1 → Secadora → No descarga). */
   function chipDestino(v) {
-    if (!v || !esSoja(v) || !v.destino) return null;
-    const sec = v.destino === 'secadora';
+    if (!v || !DESTINOS[v.destino]) return null;
     const b = el('button', {
-      className: 'mt-0.5 inline-flex items-center gap-1 rounded border px-1 text-[10px] font-semibold leading-4 ' + (sec ? 'border-orange-400/60 text-orange-300' : 'border-brand-500/50 text-brand-300'),
-      attrs: { type: 'button', 'data-destino-viaje': v.id, title: `Descargó en ${DESTINOS[v.destino]}. Tocá para cambiarlo.` },
-    }, [icono(sec ? 'flame' : 'cylinder', 'h-3 w-3'), el('span', { text: DESTINOS[v.destino] })]);
+      className: 'mt-0.5 inline-flex max-w-full items-center gap-1 rounded border px-1 text-[10px] font-semibold leading-4 whitespace-nowrap ' + CLASE_DESTINO[v.destino],
+      attrs: { type: 'button', 'data-destino-viaje': v.id, title: `${v.destino === 'ninguno' ? 'No descargó en la planta' : `Descargó en ${DESTINOS[v.destino]}`}. Tocá para cambiarlo.` },
+    }, [icono(ICONO_DESTINO[v.destino], 'h-3 w-3 shrink-0'), el('span', { text: DESTINOS[v.destino] })]);
     b.addEventListener('click', () => {
-      const otro = sec ? 'silo1' : 'secadora';
-      if (store.actualizar('ingresos', v.id, { destino: otro })) toast(`Ese viaje ahora figura descargado en ${DESTINOS[otro]}.`, 'ok');
+      const otro = SIGUIENTE[v.destino];
+      if (store.actualizar('ingresos', v.id, { destino: otro })) {
+        toast(otro === 'ninguno' ? 'Ese viaje ahora figura como que no descargó en la planta (no suma al silo).' : `Ese viaje ahora figura descargado en ${DESTINOS[otro]}.`, 'ok');
+      }
     });
     return b;
   }
@@ -128,7 +135,7 @@
   const borradores = new Set(); // fichas con un viaje nuevo todavía sin guardar
   const COLS = 'grid grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem_7rem] items-center gap-2';
   const patenteChip = (c) => (c.patente ? el('span', { className: 'rounded border border-slate-600 px-1.5 text-[10px] font-bold tracking-wider text-slate-300 uppercase', text: c.patente }) : null);
-  const kgTexto = (v) => el('span', { className: 'tabular-nums text-slate-200', text: fmt.kg(v) });
+  const kgTexto = (v) => el('span', { className: 'tabular-nums whitespace-nowrap text-slate-200', text: fmt.kg(v) });
   const campo = (clave, etiqueta, extra) => el('input', {
     className: 'field px-2 py-1.5 text-sm tabular-nums',
     attrs: Object.assign({ type: 'number', min: '1', step: '1', inputmode: 'numeric', 'aria-label': etiqueta, placeholder: etiqueta, 'data-clave': clave }, extra || {}),
@@ -294,10 +301,13 @@
         ]),
         fin,
       ]),
-      el('div', { className: `${COLS} px-3 pt-2 text-[10px] font-bold tracking-wider text-slate-500 uppercase` }, [
-        el('span', { text: 'Viaje' }), el('span', { text: 'Bruto (kg)' }), el('span', { text: 'Tara (kg)' }), el('span', { text: 'Hum. %' }), el('span', { className: 'text-right', text: 'Neto' }),
-      ]),
-      el('div', { className: 'divide-y divide-slate-800/70' }, filas),
+      // En un celular los escalones se corren de costado (no entran las 5 columnas).
+      el('div', { className: 'overflow-x-auto' }, [el('div', { className: 'min-w-[30rem]' }, [
+        el('div', { className: `${COLS} px-3 pt-2 text-[10px] font-bold tracking-wider text-slate-500 uppercase` }, [
+          el('span', { text: 'Viaje' }), el('span', { text: 'Bruto (kg)' }), el('span', { text: 'Tara (kg)' }), el('span', { text: 'Hum. %' }), el('span', { className: 'text-right', text: 'Neto' }),
+        ]),
+        el('div', { className: 'divide-y divide-slate-800/70' }, filas),
+      ])]),
       el('div', { className: 'flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2.5' }, [
         agregar,
         el('span', { className: 'flex items-center gap-3' }, [
@@ -448,7 +458,7 @@
           $('#in-carga').dispatchEvent(new Event('input'));
           $('#in-patente').value = r.patente || '';
           $('#in-humedad').value = tieneHumedad(r) ? r.humedad : '';
-          ponerDestino(r.destino || 'silo1');
+          ponerDestino(r.destino || (cargaSoja(r) ? 'silo1' : 'ninguno'));
           fechaTaraAntes = r.fechaTara || null;
           fechaBrutoAntes = r.fechaBruto || null;
         }
@@ -491,7 +501,7 @@
         registro.patente = $('#in-patente').value.trim().toUpperCase();
         const h = num($('#in-humedad'));
         registro.humedad = isNaN(h) ? null : h;
-        registro.destino = esSoja(registro) ? destinoElegido : null;
+        registro.destino = destinoElegido;
         registro.fechaTara = conTara ? fechaTaraAntes || ahora() : null;
         registro.fechaBruto = conBruto ? fechaBrutoAntes : null;
         if (!editor.id) registro.ficha = nuevaFicha(); // un camión nuevo = una ficha nueva
@@ -511,7 +521,14 @@
     actualizarNeto();
     if (recepcion) {
       document.querySelectorAll('#form-ingreso [data-destino]').forEach((b) => b.addEventListener('click', () => ponerDestino(b.dataset.destino)));
-      const verDestino = () => { $('#in-destino-campo').hidden = !esSoja({ carga: $('#in-carga').value || 'Soja' }); };
+      // Otra carga: se elige sola "No descarga"; al volver a "Soja", vuelve lo que estaba.
+      let antesDeOtraCarga = null;
+      const verDestino = () => {
+        const soja = cargaSoja({ carga: $('#in-carga').value || 'Soja' });
+        if (!soja && destinoElegido !== 'ninguno') { antesDeOtraCarga = destinoElegido; ponerDestino('ninguno'); }
+        else if (soja && antesDeOtraCarga) { ponerDestino(antesDeOtraCarga); antesDeOtraCarga = null; }
+      };
+      document.querySelectorAll('#form-ingreso [data-destino]').forEach((b) => b.addEventListener('click', () => { antesDeOtraCarga = null; }));
       $('#in-carga').addEventListener('input', verDestino);
       form.addEventListener('reset', () => setTimeout(verDestino));
       verDestino();
@@ -525,6 +542,7 @@
     init: () => balanza('in', 'ingresos', 'form-ingreso', 'Ingreso registrado.'),
     refresh: actualizarHoy, // al entrar se recalcula "hoy"
     esSoja,
+    cargaSoja,
     tieneHumedad,
     enPlanta,
     faltaBruto,

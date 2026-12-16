@@ -453,18 +453,29 @@
     abrir();
   }
 
-  async function compartirArchivo(g) {
+  /** ¿Este equipo puede mandar el PDF como archivo (menú de compartir del sistema)? */
+  function archivoCompartible(g) {
     const file = typeof File === 'function' ? new File([g.blob], g.nombre, { type: 'application/pdf' }) : null;
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: g.asunto, text: g.texto });
-      } catch (e) {
-        if (e && e.name !== 'AbortError') toast('No se pudo compartir: ' + e.message, 'error');
-      }
-      return;
+    try {
+      return file && navigator.canShare && navigator.canShare({ files: [file] }) ? file : null;
+    } catch (_) {
+      return null;
     }
-    descargar(g.nombre, g.blob, 'application/pdf');
-    toast('Esta PC no permite compartir directo: se descargó el PDF para que lo adjuntes.', 'info');
+  }
+
+  /**
+   * Abre el menú de compartir del sistema con el PDF.
+   * 'ok': se compartió · 'cancelado': lo cerró la persona · 'no': el equipo no lo permite.
+   */
+  async function compartirArchivo(g) {
+    const file = archivoCompartible(g);
+    if (!file) return 'no';
+    try {
+      await navigator.share({ files: [file], title: g.asunto, text: g.texto });
+      return 'ok';
+    } catch (e) {
+      return e && e.name === 'AbortError' ? 'cancelado' : 'no';
+    }
   }
 
   function abrirEnlace(url) {
@@ -496,12 +507,22 @@
         descargar(g.nombre, g.blob, 'application/pdf');
         toast(`PDF descargado: ${g.nombre}`, 'ok');
       });
-      $('#comp-compartir').addEventListener('click', () => compartirArchivo(generar()));
-      $('#comp-whatsapp').addEventListener('click', () => {
+      $('#comp-compartir').addEventListener('click', async () => {
         const g = generar();
+        if (await compartirArchivo(g) !== 'no') return;
+        descargar(g.nombre, g.blob, 'application/pdf');
+        toast('Este equipo no permite compartir directo: se descargó el PDF para que lo adjuntes.', 'info');
+      });
+      // WhatsApp (2.29.1): manda el PDF. Un link de WhatsApp (wa.me) solo lleva texto, así que
+      // se usa el menú de compartir del sistema con el archivo, donde se elige WhatsApp. Si el
+      // equipo no deja compartir archivos, se descarga el PDF y se abre WhatsApp para adjuntarlo.
+      $('#comp-whatsapp').addEventListener('click', async () => {
+        const g = generar();
+        if (archivoCompartible(g)) toast('Elegí WhatsApp en el menú para mandar el PDF.', 'info');
+        if (await compartirArchivo(g) !== 'no') return;
         descargar(g.nombre, g.blob, 'application/pdf');
         abrirEnlace('https://wa.me/?text=' + encodeURIComponent(g.texto));
-        toast('Se abrió WhatsApp con los datos y se descargó el PDF para adjuntarlo.', 'info');
+        toast('Este equipo no deja mandar el archivo directo: se descargó el PDF; adjuntalo en el chat de WhatsApp (con el clip).', 'info');
       });
       $('#comp-correo').addEventListener('click', () => {
         const g = generar();

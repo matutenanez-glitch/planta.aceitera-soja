@@ -118,10 +118,10 @@
   $('#app-version').textContent = `v${version} · prueba`;
   const header = document.querySelector('main > header');
   const pastilla = header.lastElementChild;
-  const botonSug = el('button', { className: 'btn-sm', attrs: { type: 'button', id: 'prueba-sugerir' } }, [icono('send'), el('span', { text: 'Sugerencia' })]);
-  const botonDatos = el('button', { className: 'btn-sm', attrs: { type: 'button', id: 'prueba-datos' } }, [icono('database'), el('span', { text: 'Datos de prueba' })]);
-  header.appendChild(el('div', { className: 'flex items-center gap-2' }, [
-    el('span', { className: 'chip chip-observaciones', text: 'Versión de prueba' }),
+  const botonSug = el('button', { className: 'btn-sm', attrs: { type: 'button', id: 'prueba-sugerir', title: 'Mandar una sugerencia' } }, [icono('send'), el('span', { className: 'hidden xl:inline', text: 'Sugerencia' })]);
+  const botonDatos = el('button', { className: 'btn-sm', attrs: { type: 'button', id: 'prueba-datos', title: 'Datos de prueba: empezar de cero o volver al ejemplo' } }, [icono('database'), el('span', { className: 'hidden xl:inline', text: 'Datos de prueba' })]);
+  header.appendChild(el('div', { className: 'flex shrink-0 items-center gap-2' }, [
+    el('span', { className: 'chip chip-observaciones hidden whitespace-nowrap sm:inline-flex', text: 'Versión de prueba' }),
     botonSug,
     botonDatos,
     pastilla,
