@@ -54,6 +54,11 @@ if (!defer) throw new Error('No encontré los <script src="…" defer> en index.
 const fin = defer.index + defer[0].length;
 html = `${html.slice(0, fin)}\n    <script src="prueba/prueba.js" defer></script>${html.slice(fin)}`;
 html = html.replace(/<title>([^<]*)<\/title>/, (_, t) => `<title>${t} (prueba)</title>`);
+if (paraClaude) {
+  // Descripción para el buscador de las páginas de Claude (va después del <title>).
+  const descripcion = 'Versión de prueba de una app para manejar una planta aceitera de soja: recepción de camiones con balanza y comprobantes en PDF, nivel del silo, aceite por turno, mantenimiento de equipos y stock de repuestos. Se recorre con un menú lateral y una pantalla de inicio con tarjetas de resumen, y trae datos de ejemplo. Es como un sistema de gestión o ERP para una planta industrial.';
+  html = html.replace(/(<title>[^<]*<\/title>)/, `$1\n    <meta name="claude:search" content="${descripcion}">`);
+}
 fs.writeFileSync(path.join(SALIDA, 'index.html'), html);
 
 const contar = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? contar(path.join(dir, e.name)) : 1), 0);
