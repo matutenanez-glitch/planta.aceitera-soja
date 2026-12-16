@@ -25,7 +25,7 @@ async def main():
         page = await (await b.new_context(viewport={'width': 1440, 'height': 1100}, timezone_id='America/Argentina/Buenos_Aires')).new_page()
         errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
         await page.clock.set_fixed_time(datetime(2026, 11, 28, 14, 0, tzinfo=AR))
-        await page.goto(APP)
+        await page.goto(APP + '#recepcion')
         await page.evaluate(SEMBRAR, SEED)
         await page.reload(); await page.wait_for_timeout(300)
         await page.click('#nav [data-view=mantenimiento]'); await page.wait_for_timeout(200)
@@ -35,7 +35,7 @@ async def main():
         check("por defecto 'Todo el mantenimiento'", await page.get_attribute('[data-para="general"]', 'aria-pressed') == 'true' and await page.get_attribute('[data-para="equipo"]', 'aria-pressed') == 'false')
         check("sin elegir lugar ni equipo, ni 'cómo quedó'", await page.is_hidden('#mant-equipo-campos') and await page.is_hidden('#mant-estado-campo'))
         check("la ayuda lo explica", 'sin elegir equipo por equipo' in await page.inner_text('#mant-para-ayuda'))
-        check("resumen de la semana vacío", await page.inner_text('#semana-usados') == 'Todavía no se anotaron repuestos en esta semana.')
+        check("resumen del mantenimiento vacío", await page.inner_text('#semana-usados') == 'Todavía no se anotaron repuestos en este mantenimiento.')
 
         await page.click('#form-mantenimiento button[type=submit]'); await page.wait_for_timeout(150)
         check("sin nada usado no se guarda", await page.evaluate(f"{leer_mant}.length") == 0 and 'Agregá lo que se usó' in await toasts())

@@ -51,7 +51,7 @@
     const sum = (lista, campo) => lista.reduce((t, r) => t + (Number(r[campo]) || 0), 0);
     return {
       ingresos, produccion, despExp, despAce, secadora,
-      mantenimiento: de('mantenimiento'),
+      mantenimiento: de('mantenimiento').filter((r) => !r.parte), // los partes (Terminar mantenimiento) no son un trabajo
       sojaKg: sum(soja, 'neto'),
       camionesSoja: soja.length,
       aceiteProd: sum(produccion, 'aceite'),
@@ -233,6 +233,8 @@
       { valor: (r) => r.humedad || '', className: 'num' },
     ], 'No hubo camiones este día.');
 
+    // 2.29: la Secadora salió del menú; su tabla se ve solo si hay tomas cargadas.
+    $('#res-dia-secadora').closest('.glass-panel').hidden = !store.todos('secadora').length;
     filasTabla('#res-dia-secadora', t.secadora.slice().sort(porHora), [
       { valor: horaDe }, { valor: (r) => fmt.porcentaje(r.hCaliente), className: 'num' }, { valor: (r) => fmt.porcentaje(r.hFrio), className: 'num' },
     ], 'Sin tomas de la secadora este día.');

@@ -59,20 +59,20 @@
   function calcularEstados() {
     const porClave = new Map();
     store.todos('mantenimiento').forEach((r) => {
-      if (r.general) return; // lo usado en todo el mantenimiento no es de un equipo
+      if (r.general || r.parte) return; // lo usado en todo el mantenimiento y los partes no son de un equipo
       const k = planta.claveDe(r);
       if (!porClave.has(k)) porClave.set(k, []);
       porClave.get(k).push(r);
     });
     const mant = SoyaCore.views.mantenimiento;
-    const lunes = mant.lunesDe(SoyaCore.ui.hoy());
+    const enCurso = mant.curso().incluye; // 2.29: el mantenimiento en curso (hasta "Terminar")
     const item = (clave, nombre, lugar, lugarNombre, tipo) => {
       const historial = (porClave.get(clave) || []).slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
       const ultimo = historial[historial.length - 1] || null;
       // Cómo quedó: lo dice el último registro que no es un tilde de la semana.
       const conEstado = historial.filter((r) => !mant.esTilde(r));
       const ultimoEstado = conEstado[conEstado.length - 1] || null;
-      const deLaSemana = historial.filter((r) => mant.enSemana(r, lunes));
+      const deLaSemana = historial.filter(enCurso);
       return {
         clave, nombre, lugar, lugarNombre, tipo, historial, ultimo, ultimoEstado,
         completo: lugar === OTROS ? nombre : `${lugarNombre} · ${nombre}`,
@@ -134,7 +134,7 @@
     const hechos = l.equipos.filter((e) => e.semana).length;
     const chipSemana = l.id === OTROS ? null : el('span', { className: 'chip ' + (hechos === l.equipos.length ? 'chip-operativo' : 'chip-sin'), attrs: { 'data-chip-semana': '' } }, [
       el('i', { attrs: { 'data-lucide': 'clipboard-check' }, className: 'h-3 w-3' }),
-      el('span', { text: `Esta semana: ${hechos} de ${l.equipos.length} hechos` }),
+      el('span', { text: `Mantenimiento en curso: ${hechos} de ${l.equipos.length}` }),
     ]);
     const resumen = el('div', { className: 'mt-3 flex flex-wrap items-center gap-2' }, [chipSemana, ...ORDEN_ESTADOS.filter((k) => cuenta[k]).map((k) =>
       el('span', { className: `chip ${ESTILO[k].chip}` }, [
@@ -149,7 +149,7 @@
           el('th', { attrs: { scope: 'col' }, text: 'Estado' }),
           el('th', { attrs: { scope: 'col' }, text: 'Último mantenimiento' }),
           el('th', { attrs: { scope: 'col' }, text: 'Qué se hizo' }),
-          el('th', { attrs: { scope: 'col' }, text: 'Esta semana' }),
+          el('th', { attrs: { scope: 'col' }, text: 'En curso' }),
         ])]),
         el('tbody', null, visibles.map(fila)),
       ]),

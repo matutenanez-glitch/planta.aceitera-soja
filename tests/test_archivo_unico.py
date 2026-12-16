@@ -16,13 +16,13 @@ async def main():
         page.on('pageerror', lambda e: errs.append(str(e)))
         page.on('console', lambda m: csp.append(m.text) if 'Content Security Policy' in m.text or 'Refused' in m.text else None)
         page.on('request', lambda r: reqs.append(r.url))
-        await page.goto(Path(ARCH).resolve().as_uri())
+        await page.goto(Path(ARCH).resolve().as_uri() + '#recepcion')
         await page.evaluate(BORRAR_DATOS); await page.reload(); await page.wait_for_timeout(400)
         ver = 'v' + Path(ARCH).name.rsplit('-v', 1)[1].removesuffix('.html')
         check("abre y muestra la versión", await page.inner_text('#app-version') == ver, ver)
         check("estilos aplicados (paneles sólidos, sin desenfoque)", await page.evaluate("(()=>{const c=getComputedStyle(document.querySelector('.glass-panel'));return c.backgroundColor==='rgb(12, 19, 36)'&&c.backdropFilter==='none'})()"))
         check("íconos dibujados", await page.locator('#nav svg').count() >= 10)
-        for v in ['recepcion','despacho','despachoAceite','secadora','produccion','aceite','equipos','mantenimiento','stock','resumen']:
+        for v in ['inicio','recepcion','despacho','despachoAceite','silo','produccion','aceite','equipos','mantenimiento','stock','resumen']:
             await page.click(f'#nav [data-view={v}]'); await page.wait_for_timeout(120)
         check("recorre todas las pantallas", await page.is_visible('#view-resumen'))
         # Recepción en dos pasos + comprobante
@@ -43,9 +43,9 @@ async def main():
         await page.click('#rec-en-planta-lista [data-terminar]'); await page.click('#rec-en-planta-lista [data-terminar]'); await page.wait_for_timeout(200)
         check("Terminar cierra la ficha y saca el comprobante", await page.is_visible('#comp-dialogo') and await page.locator('#rec-en-planta-lista > li').count() == 0)
         await page.click('#comp-cerrar')
-        # Secadora
-        await page.click('#nav [data-view=secadora]'); await page.wait_for_timeout(150)
-        check("secadora: soja para secar", await page.inner_text('#sec-soja-kg') == '28.000 kg')
+        # Silo 1 (2.29): el camión de soja descargó en el silo
+        await page.click('#nav [data-view=silo]'); await page.wait_for_timeout(150)
+        check("silo: el camión sumó al Silo 1", await page.inner_text('#silo-kg') == '28,0 tn', await page.inner_text('#silo-kg'))
         # Producción
         await page.click('#nav [data-view=produccion]'); await page.wait_for_timeout(150)
         check("producción abre el cierre de turno", await page.is_visible('#prod-operador'))

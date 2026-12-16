@@ -28,7 +28,7 @@ async def main():
         errs, csp = [], []
         page.on('pageerror', lambda e: errs.append(str(e)))
         page.on('console', lambda m: csp.append(m.text) if 'Content Security Policy' in m.text or 'Refused' in m.text else None)
-        await page.goto(fp.as_uri())
+        await page.goto(fp.as_uri() + '#recepcion')
         await page.wait_for_timeout(500)
 
         check("abre con la bienvenida", await page.is_visible('#prueba-bienvenida'))
@@ -43,7 +43,7 @@ async def main():
         check("guarda todo con 'prueba:' adelante", crudas and all(k.startswith('prueba:') for k in crudas), str(crudas[:5]))
 
         # Recorre todo
-        for v in ['recepcion', 'despacho', 'despachoAceite', 'secadora', 'produccion', 'aceite', 'equipos', 'mantenimiento', 'stock', 'resumen']:
+        for v in ['inicio', 'recepcion', 'despacho', 'despachoAceite', 'silo', 'produccion', 'aceite', 'equipos', 'mantenimiento', 'stock', 'resumen']:
             await page.click(f'#nav [data-view={v}]'); await page.wait_for_timeout(120)
         check("recorre todas las pantallas", await page.is_visible('#view-resumen'))
         await page.click('#nav [data-view=mantenimiento]')
@@ -71,7 +71,7 @@ async def main():
         # Aislamiento: la versión normal, en el mismo navegador, no ve los datos de prueba
         normal = await ctx.new_page()
         normal.on('pageerror', lambda e: errs.append(str(e)))
-        await normal.goto(fn.as_uri())
+        await normal.goto(fn.as_uri() + '#recepcion')
         await normal.wait_for_timeout(400)
         check("la versión normal no ve los datos de prueba", await normal.evaluate("SoyaCore.store.todos('mantenimiento').length + SoyaCore.store.todos('ingresos').length") == 0)
         check("la versión normal no tiene cartel de prueba", await normal.is_hidden('#prueba-sugerir') if await normal.locator('#prueba-sugerir').count() else True)
@@ -96,7 +96,7 @@ async def main():
         await page.wait_for_timeout(600)
         check("volver a cargar el ejemplo", await page.evaluate("SoyaCore.store.todos('ingresos').length") == n_cam)
         normal = await ctx.new_page()
-        await normal.goto(fn.as_uri()); await normal.wait_for_timeout(300)
+        await normal.goto(fn.as_uri() + '#recepcion'); await normal.wait_for_timeout(300)
         check("reiniciar la prueba no toca la versión normal", await normal.evaluate("SoyaCore.store.todos('mantenimiento').length") == 1)
         check("sin bloqueos de seguridad (CSP)", not csp, str(csp[:2]))
         check("sin errores de JavaScript", not errs, str(errs[:3]))

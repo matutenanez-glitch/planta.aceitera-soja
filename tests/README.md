@@ -21,7 +21,7 @@ npm test -- recepcion        # solo las que tienen "recepcion" en el nombre
 python tests/test_recepcion.py   # una sola, directo
 ```
 
-Al final dice cuántas comprobaciones pasaron (por ejemplo `222/222 comprobaciones OK`) y, si algo falló,
+Al final dice cuántas comprobaciones pasaron (por ejemplo `271/271 comprobaciones OK`) y, si algo falló,
 qué prueba y qué comprobación. Las capturas y los PDF que generan quedan en `tests/salida/`
 (no se suben a GitHub).
 
@@ -33,8 +33,9 @@ cualquier día que se corran.
 | Archivo | Qué prueba | Sobre |
 |---|---|---|
 | `test_almacenamiento.py` | Datos en IndexedDB: paso automático desde la 2.27 (localStorage), lo nuevo queda guardado, se suman datos que deje una versión vieja, 30.000 viajes (más de lo que entra en localStorage) abren rápido, colección dañada, sin IndexedDB sigue con localStorage | `app/` |
+| `test_silo_inicio.py` | Silo 1 e Inicio: dónde descarga cada camión, capacidad y %, aviso de "ya se puede secar", directo a la secadora, el viaje nuevo sigue el destino, cambiarlo, vaciar y corregir, la app abre en Inicio y recuerda la pantalla | `app/` |
 | `test_recepcion.py` | Fichas de camión: 3 camiones a la vez, viajes como escalones, completar con Enter, lo escrito no se pierde, Terminar y un solo PDF con todos los viajes, que no se mezclen camiones, Reabrir, al otro día, totales | `app/` |
-| `test_mantenimiento.py` | La semana con tildes por equipo (tildar, destildar, "Tildar todos", semanas pasadas), "Qué se usó", historial, Estado de equipos y resumen | `app/` |
+| `test_mantenimiento.py` | El mantenimiento en curso con tildes por equipo (tildar, destildar, "Tildar todos"), "Qué se usó", historial, Estado de equipos, resumen y **Terminar mantenimiento** (parte, vuelta a cero, pendientes, Reabrir, deshacer, aviso si no se terminó) | `app/` |
 | `test_mantenimiento_general.py` | Repuestos de **todo** el mantenimiento juntos: stock, resumen de la semana, sin tildar equipos, corregir, atajos | `app/` |
 | `test_decantador.py` | El cambio de nombre de "Extrusora tanques" a Decantador (registros viejos, stock) | `app/` |
 | `test_tema.py` | Modo día / noche y estilos nítidos (sin desenfoques) | `app/` |

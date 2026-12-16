@@ -15,6 +15,9 @@
  *   terminado   true en el último viaje cuando se tocó "Terminar"
  *   fechaTara   hora de la tara; fechaBruto: hora del bruto si se pesó después de la tara
  * La humedad es opcional. Mientras falta un peso, el viaje no suma a los totales.
+ *   destino     (2.29) dónde descargó la soja: 'silo1' o 'secadora' (ver views/silo.js);
+ *               el viaje nuevo de una ficha sigue el destino del anterior, y se cambia
+ *               tocando el destino en su escalón.
  */
 (function (SoyaCore) {
   'use strict';
@@ -85,6 +88,32 @@
   const abrirComprobante = (r) => SoyaCore.comprobantes.abrirPesada(r);
   const icono = (nombre, clase) => el('i', { attrs: { 'data-lucide': nombre }, className: clase || 'h-3.5 w-3.5' });
 
+  // ---------- Dónde descarga (2.29) ----------
+  const DESTINOS = SoyaCore.config.silo.destinos;
+  /** Destino de un viaje nuevo de la ficha: el del viaje anterior (o el Silo 1). */
+  const destinoDe = (base) => (esSoja(base) ? base.destino || 'silo1' : null);
+  /** Nivel del silo para sumar al aviso de un viaje que descargó en el silo. */
+  function sufijoSilo(r) {
+    const silo = SoyaCore.views.silo;
+    if (!silo || !r || r.destino !== 'silo1' || enPlanta(r)) return '';
+    const e = silo.estado();
+    return ` Silo 1: ${fmt.toneladas(e.kg)}${e.porcentaje != null ? ` (${fmt.entero(e.porcentaje)}%)` : ''}.`;
+  }
+  /** Chip con el destino de un viaje; tocándolo se cambia (Silo 1 ↔ Secadora). */
+  function chipDestino(v) {
+    if (!v || !esSoja(v) || !v.destino) return null;
+    const sec = v.destino === 'secadora';
+    const b = el('button', {
+      className: 'mt-0.5 inline-flex items-center gap-1 rounded border px-1 text-[10px] font-semibold leading-4 ' + (sec ? 'border-orange-400/60 text-orange-300' : 'border-brand-500/50 text-brand-300'),
+      attrs: { type: 'button', 'data-destino-viaje': v.id, title: `Descargó en ${DESTINOS[v.destino]}. Tocá para cambiarlo.` },
+    }, [icono(sec ? 'flame' : 'cylinder', 'h-3 w-3'), el('span', { text: DESTINOS[v.destino] })]);
+    b.addEventListener('click', () => {
+      const otro = sec ? 'silo1' : 'secadora';
+      if (store.actualizar('ingresos', v.id, { destino: otro })) toast(`Ese viaje ahora figura descargado en ${DESTINOS[otro]}.`, 'ok');
+    });
+    return b;
+  }
+
   // ---------- Panel del día ----------
   function actualizarHoy() {
     const deHoy = store.todos('ingresos').filter((c) => String(c.fecha).startsWith(hoy()));
@@ -108,7 +137,7 @@
   /** Escalón de un viaje completo. */
   function filaLista(v, n) {
     return el('div', { className: `${COLS} px-3 py-2 text-sm`, attrs: { 'data-viaje': v.id } }, [
-      el('span', { className: 'text-xs text-slate-400' }, [el('b', { className: 'text-slate-200', text: `Viaje ${n}` }), el('br'), el('span', { text: horaCorta(v.fecha) })]),
+      el('span', { className: 'text-xs text-slate-400' }, [el('b', { className: 'text-slate-200', text: `Viaje ${n}` }), el('br'), el('span', { text: horaCorta(v.fecha) }), chipDestino(v) ? el('br') : null, chipDestino(v)]),
       kgTexto(v.bruto),
       kgTexto(v.tara),
       el('span', { className: 'text-xs text-slate-400 tabular-nums', text: tieneHumedad(v) ? fmt.porcentaje(v.humedad) : '-' }),
@@ -138,6 +167,10 @@
       el('span', { className: 'text-xs text-slate-400' }, [
         el('b', { className: 'text-slate-200', text: `Viaje ${n}` }), el('br'),
         el('span', { className: 'font-semibold text-sky-300', text: nuevo ? 'nuevo' : `falta ${falta === 'tara' ? 'la tara' : 'el bruto'}` }),
+        nuevo && destinoDe(base) ? el('br') : null,
+        nuevo && destinoDe(base) ? el('span', { className: 'text-[10px] text-slate-500', text: `→ ${DESTINOS[destinoDe(base)]}` }) : null,
+        !nuevo && chipDestino(v) ? el('br') : null,
+        nuevo ? null : chipDestino(v),
       ]),
       bruto, tara, hum,
       el('span', { className: 'flex items-center justify-end gap-1' }, acciones),
@@ -169,9 +202,9 @@
     if (!guardado) return;
     const viajes = completos(viajesDe(guardado));
     const abierta = fichas().abiertas.some((vs) => fichaDe(vs[0]) === fichaDe(guardado));
-    toast(viajes.length > 1 || abierta
+    toast((viajes.length > 1 || abierta
       ? `Viaje ${n} completo: neto ${fmt.kg(neto)}. Total del camión: ${fmt.kg(netoDe(viajes))}.`
-      : `Pesada completa: neto ${fmt.kg(neto)}.`, 'ok', abierta ? undefined : { texto: 'Comprobante', fn: () => abrirComprobante(guardado) });
+      : `Pesada completa: neto ${fmt.kg(neto)}.`) + sufijoSilo(guardado), 'ok', abierta ? undefined : { texto: 'Comprobante', fn: () => abrirComprobante(guardado) });
   }
 
   /** Guarda el viaje nuevo de una ficha (con uno o los dos pesos). */
@@ -192,6 +225,7 @@
       conductor: base.conductor,
       patente: base.patente || '',
       carga: base.carga || 'Soja',
+      destino: destinoDe(base),
       humedad: isNaN(h) ? null : h,
       bruto: hayB ? b : null,
       tara: hayT ? t : null,
@@ -199,7 +233,7 @@
       fechaTara: hayT ? momento : null,
     });
     if (!nuevo) { borradores.add(f); dibujarEnPlanta(); return; }
-    toast(hayB && hayT ? `Viaje ${n} guardado: neto ${fmt.kg(b - t)}.` : `Viaje ${n} guardado: falta ${hayB ? 'la tara' : 'el bruto'}.`, 'ok');
+    toast((hayB && hayT ? `Viaje ${n} guardado: neto ${fmt.kg(b - t)}.` : `Viaje ${n} guardado: falta ${hayB ? 'la tara' : 'el bruto'}.`) + sufijoSilo(nuevo), 'ok');
   }
 
   /** Terminar: cierra la ficha (tiene que tener todos los viajes completos) y saca el PDF. */
@@ -355,6 +389,13 @@
     ],
   };
 
+  // Destino elegido en "Nuevo camión": queda el último (si la secadora está secando, siguen yendo ahí).
+  let destinoElegido = 'silo1';
+  function ponerDestino(d) {
+    destinoElegido = DESTINOS[d] ? d : 'silo1';
+    document.querySelectorAll('#form-ingreso [data-destino]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.destino === destinoElegido)));
+  }
+
   function balanza(prefijo, coleccion, formId, mensaje) {
     const recepcion = coleccion === 'ingresos';
     const form = $('#' + formId);
@@ -404,8 +445,10 @@
         tara.value = r.tara != null ? r.tara : (r.bruto != null ? '' : 0);
         if (recepcion) {
           $('#in-carga').value = r.carga || 'Soja';
+          $('#in-carga').dispatchEvent(new Event('input'));
           $('#in-patente').value = r.patente || '';
           $('#in-humedad').value = tieneHumedad(r) ? r.humedad : '';
+          ponerDestino(r.destino || 'silo1');
           fechaTaraAntes = r.fechaTara || null;
           fechaBrutoAntes = r.fechaBruto || null;
         }
@@ -448,11 +491,12 @@
         registro.patente = $('#in-patente').value.trim().toUpperCase();
         const h = num($('#in-humedad'));
         registro.humedad = isNaN(h) ? null : h;
+        registro.destino = esSoja(registro) ? destinoElegido : null;
         registro.fechaTara = conTara ? fechaTaraAntes || ahora() : null;
         registro.fechaBruto = conBruto ? fechaBrutoAntes : null;
         if (!editor.id) registro.ficha = nuevaFicha(); // un camión nuevo = una ficha nueva
         mensajes = { nuevo: conBruto && conTara
-          ? `Camión registrado: viaje 1 con neto ${fmt.kg(n)}. Su ficha queda en "Camiones en planta".`
+          ? `Camión registrado: viaje 1 con neto ${fmt.kg(n)}${registro.destino ? ` (${DESTINOS[registro.destino]})` : ''}. Su ficha queda en "Camiones en planta".`
           : `Camión registrado: falta ${conBruto ? 'la tara' : 'el bruto'}. Se completa en su ficha, en "Camiones en planta".` };
       }
       if (guardarRegistro(coleccion, editor, registro, mensajes)) $(`#${prefijo}-empresa`).focus();
@@ -466,6 +510,11 @@
     tabla.dibujar();
     actualizarNeto();
     if (recepcion) {
+      document.querySelectorAll('#form-ingreso [data-destino]').forEach((b) => b.addEventListener('click', () => ponerDestino(b.dataset.destino)));
+      const verDestino = () => { $('#in-destino-campo').hidden = !esSoja({ carga: $('#in-carga').value || 'Soja' }); };
+      $('#in-carga').addEventListener('input', verDestino);
+      form.addEventListener('reset', () => setTimeout(verDestino));
+      verDestino();
       actualizarHoy();
       $('#rec-pesados-mas').addEventListener('click', () => { verTodas = !verTodas; dibujarEnPlanta(); });
     }

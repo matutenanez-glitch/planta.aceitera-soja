@@ -13,8 +13,8 @@
  */
 (function () {
   'use strict';
-  const VERSION_DEMO = '2.27.0';
-  const CLAVES = ['produccion', 'camiones', 'expeller', 'secadora', 'mantenimiento', 'aceite_despachos', 'stock_items', 'stock_movimientos'];
+  const VERSION_DEMO = '2.29.0';
+  const CLAVES = ['produccion', 'camiones', 'expeller', 'secadora', 'mantenimiento', 'aceite_despachos', 'stock_items', 'stock_movimientos', 'silo'];
 
   /** actuales = { camiones: [...], ... } → datos de ejemplo para reemplazar, o null. */
   function prepararDatos(actuales) {
@@ -57,12 +57,12 @@
       const fd = dia(o, 12, 0);
       const finde = fd.getDay() === 0 || fd.getDay() === 6; // sábado y domingo no se produce
       const vie = fd.getDay() === 5;
-      camiones.push({ id: nid(), fecha: fecha(dia(o, 7, 40)), fechaTara: fecha(dia(o, 8, 35)), empresa: proveedores[o % 4], conductor: choferes[o % 6], patente: patentes[o % 6], carga: 'Soja', humedad: v(o, 150, 8) / 10, bruto: 42000, tara: 42000 - v(o, 28400, 900), neto: v(o, 28400, 900) });
+      camiones.push({ id: nid(), fecha: fecha(dia(o, 7, 40)), fechaTara: fecha(dia(o, 8, 35)), empresa: proveedores[o % 4], conductor: choferes[o % 6], patente: patentes[o % 6], carga: 'Soja', destino: 'silo1', humedad: v(o, 150, 8) / 10, bruto: 42000, tara: 42000 - v(o, 28400, 900), neto: v(o, 28400, 900) });
       if (!finde) {
-        camiones.push({ id: nid(), fecha: fecha(dia(o, 13, 15)), fechaTara: fecha(dia(o, 14, 5)), empresa: proveedores[(o + 1) % 4], conductor: choferes[(o + 2) % 6], patente: patentes[(o + 2) % 6], carga: 'Soja', humedad: v(o + 3, 142, 9) / 10, bruto: 30000, tara: 30000 - v(o + 3, 18000, 700), neto: v(o + 3, 18000, 700) });
+        camiones.push({ id: nid(), fecha: fecha(dia(o, 13, 15)), fechaTara: fecha(dia(o, 14, 5)), empresa: proveedores[(o + 1) % 4], conductor: choferes[(o + 2) % 6], patente: patentes[(o + 2) % 6], carga: 'Soja', destino: o === 2 ? 'secadora' : 'silo1', humedad: v(o + 3, 142, 9) / 10, bruto: 30000, tara: 30000 - v(o + 3, 18000, 700), neto: v(o + 3, 18000, 700) });
         expeller.push({ id: nid(), fecha: fecha(dia(o, 16, 30)), empresa: clientes[o % 3], conductor: choferes[(o + 4) % 6], bruto: 40000, tara: 40000 - v(o, 26900, 1200), neto: v(o, 26900, 1200) });
         // Tomas de la secadora (soja ya mezclada en el silo): una cada 3 horas en el turno de día
-        [9, 12, 15].forEach((h, k) => secadora.push({ id: nid(), fecha: fecha(dia(o, h, 0)), hCaliente: v(o + k, 130, 5) / 10, hFrio: v(o + k, 123, 4) / 10 }));
+        // (2.29: sin tomas de la secadora: esa pantalla salió del menú)
         // Un cierre por turno: 1 (00–08), 2 (08–16), 3 (16–00). El viernes la producción corta a las 22:00.
         const turnos = [['Turno 1 (00:00 - 08:00)', 7, 58], ['Turno 2 (08:00 - 16:00)', 15, 57], vie ? ['Turno 3 (16:00 - 00:00)', 22, 5] : ['Turno 3 (16:00 - 00:00)', 23, 56]];
         turnos.forEach(([turno, h, m], j) => {
@@ -78,16 +78,15 @@
     const hoyA = (frac) => { const d = new Date(ahora); d.setHours(0, Math.max(5, Math.floor(minutosHoy * frac)), 0, 0); return d; };
     // Hoy, 3 camiones en planta, cada uno con su ficha (viajes = escalones):
     //  1) Agro Norte: 2 viajes completos y el 3.º esperando la tara (con su propia tara en cada viaje)
-    camiones.push({ id: nid(), ficha: 'fdemo1', fecha: fecha(hoyA(0.2)), fechaTara: fecha(hoyA(0.25)), empresa: 'Agro Norte SA', conductor: 'Luis Ferreyra', patente: 'AE789MN', carga: 'Soja', humedad: 14.9, bruto: 42300, tara: 12140, neto: 30160 });
-    camiones.push({ id: nid(), ficha: 'fdemo1', fecha: fecha(hoyA(0.5)), fechaTara: fecha(hoyA(0.55)), empresa: 'Agro Norte SA', conductor: 'Luis Ferreyra', patente: 'AE789MN', carga: 'Soja', humedad: null, bruto: 41800, tara: 12180, neto: 29620 });
-    camiones.push({ id: nid(), ficha: 'fdemo1', fecha: fecha(hoyA(0.82)), empresa: 'Agro Norte SA', conductor: 'Luis Ferreyra', patente: 'AE789MN', carga: 'Soja', humedad: null, bruto: 41950, tara: null, neto: null });
+    camiones.push({ id: nid(), ficha: 'fdemo1', fecha: fecha(hoyA(0.2)), fechaTara: fecha(hoyA(0.25)), empresa: 'Agro Norte SA', conductor: 'Luis Ferreyra', patente: 'AE789MN', carga: 'Soja', destino: 'silo1', humedad: 14.9, bruto: 42300, tara: 12140, neto: 30160 });
+    camiones.push({ id: nid(), ficha: 'fdemo1', fecha: fecha(hoyA(0.5)), fechaTara: fecha(hoyA(0.55)), empresa: 'Agro Norte SA', conductor: 'Luis Ferreyra', patente: 'AE789MN', carga: 'Soja', destino: 'silo1', humedad: null, bruto: 41800, tara: 12180, neto: 29620 });
+    camiones.push({ id: nid(), ficha: 'fdemo1', fecha: fecha(hoyA(0.82)), empresa: 'Agro Norte SA', conductor: 'Luis Ferreyra', patente: 'AE789MN', carga: 'Soja', destino: 'silo1', humedad: null, bruto: 41950, tara: null, neto: null });
     //  2) Acopio San Martín: se pesó primero vacío, espera el bruto
-    camiones.push({ id: nid(), ficha: 'fdemo2', fecha: fecha(hoyA(0.85)), fechaTara: fecha(hoyA(0.85)), empresa: 'Acopio San Martín', conductor: 'Ana Quiroga', patente: 'AD135LM', carga: 'Soja', humedad: null, bruto: null, tara: 13200, neto: null });
+    camiones.push({ id: nid(), ficha: 'fdemo2', fecha: fecha(hoyA(0.85)), fechaTara: fecha(hoyA(0.85)), empresa: 'Acopio San Martín', conductor: 'Ana Quiroga', patente: 'AD135LM', carga: 'Soja', destino: 'secadora', humedad: null, bruto: null, tara: 13200, neto: null });
     //  3) Don Julio: entró lleno, espera la tara
-    camiones.push({ id: nid(), ficha: 'fdemo3', fecha: fecha(hoyA(0.9)), empresa: 'Don Julio Granos', conductor: 'Jorge Paz', patente: 'AB321ZX', carga: 'Soja', humedad: 15.1, bruto: 29600, tara: null, neto: null });
+    camiones.push({ id: nid(), ficha: 'fdemo3', fecha: fecha(hoyA(0.9)), empresa: 'Don Julio Granos', conductor: 'Jorge Paz', patente: 'AB321ZX', carga: 'Soja', destino: 'silo1', humedad: 15.1, bruto: 29600, tara: null, neto: null });
     // Y uno que ya terminó (en "Terminados hoy")
-    camiones.push({ id: nid(), ficha: 'fdemo4', fecha: fecha(hoyA(0.4)), fechaTara: fecha(hoyA(0.45)), empresa: 'Cooperativa La Unión', conductor: 'Marta Ojeda', patente: 'AD456KL', carga: 'Soja', humedad: 14.6, bruto: 41000, tara: 11860, neto: 29140, terminado: true });
-    secadora.push({ id: nid(), fecha: fecha(hoyA(0.5)), hCaliente: 12.9, hFrio: 12.2 });
+    camiones.push({ id: nid(), ficha: 'fdemo4', fecha: fecha(hoyA(0.4)), fechaTara: fecha(hoyA(0.45)), empresa: 'Cooperativa La Unión', conductor: 'Marta Ojeda', patente: 'AD456KL', carga: 'Soja', destino: 'secadora', humedad: 14.6, bruto: 41000, tara: 11860, neto: 29140, terminado: true });
     // Hoy: el Turno 1 ya está cargado (si terminó); el Turno 2 queda sin cargar para mostrar el aviso.
     if (ahora.getHours() >= 8 && ahora.getDay() !== 0 && ahora.getDay() !== 6) {
       produccion.push({ id: nid(), fecha: fecha(dia(0, 7, 58)), dia: iso(ahora), turno: 'Turno 1 (00:00 - 08:00)', operador: 'Miguel Sosa', expeller: 12700, aceite: 3050 });
@@ -136,25 +135,26 @@
     mant(3, 14, 0, eq('L2-PRENSA-6', 'Prensa 6', 'L2', 'Prensa'), 'Cambio de crapodinas', 'operativo', '', [{ itemId: crapodina.id, nombre: crapodina.nombre, unidad: 'unidades', cantidad: 2 }]);
     mant(3, 15, 20, eq('EX-BOMBA-EXTRACCION', 'Bomba extracción de aceite', 'EX', 'Bomba'), 'Cambio de rodamiento', 'operativo', '', [{ itemId: rodamiento.id, nombre: rodamiento.nombre, unidad: 'unidades', cantidad: 1 }]);
 
-    // Tildes del mantenimiento de la semana: el sábado pasado se hicieron casi todos los equipos;
-    // esta semana, algunos.
+    // Mantenimiento del sábado pasado: se hicieron todos los equipos menos dos, se anotó lo
+    // que se usó (todo junto) y se tocó "Terminar mantenimiento" (parte). El de dos sábados
+    // atrás también quedó terminado. Lo de esta semana es el mantenimiento en curso.
     const desdeSabado = (ahora.getDay() + 1) % 7 || 7;
     const tilde = (offset, h, m, e) => mantenimiento.push(Object.assign({ id: nid(), fecha: fecha(dia(offset, h, m)) }, e, { tarea: 'Mantenimiento hecho', rutina: true, usados: [], repuestos: '', estado: '', observaciones: '' }));
-    const LINEA = (n, prensas) => [
-      ...prensas.map((p) => eq(`L${n}-PRENSA-${p}`, `Prensa ${p}`, `L${n}`, 'Prensa')),
-      eq(`L${n}-CR-ALIMENTADOR`, 'Caja reductora alimentador dosificador', `L${n}`, 'Reductor'),
-      eq(`L${n}-CR-DOSIFICADOR`, 'Caja reductora dosificador prensa', `L${n}`, 'Reductor'),
-      eq(`L${n}-CR-CHIMANGO-RECEPTOR`, 'Caja reductora chimango receptor', `L${n}`, 'Reductor'),
-      eq(`L${n}-CR-BORRERO`, 'Caja reductora borrero', `L${n}`, 'Reductor'),
-      eq(`L${n}-EXTRUSOR`, `Extrusor/dosificador línea ${n}`, `L${n}`, 'Extrusor'),
-      eq(`L${n}-CR-EXTRUSOR`, 'Caja reductora extrusor', `L${n}`, 'Reductor'),
-    ];
-    [...LINEA(1, [1, 2, 3, 4]), ...LINEA(2, [5, 6, 7, 8]), eq('TQ-CR-T1', 'Caja reductora T1 (tanque)', 'TQ', 'Reductor'), eq('TQ-CR-T2', 'Caja reductora T2 (tanque)', 'TQ', 'Reductor')]
-      .forEach((e, i) => tilde(desdeSabado, 8, i * 6, e));
+    const equipos = window.SoyaCore.planta.lugares().flatMap((l) => l.equipos);
+    const FALTARON = ['L2-PRENSA-7', 'TQ-BOMBA-ACEITE'];
+    equipos.filter((e) => !FALTARON.includes(e.id)).forEach((e, i) => tilde(desdeSabado, 8, i * 5, eq(e.id, e.nombre, e.lugar, e.tipo)));
     // Y lo que se usó en ese mantenimiento, todo junto (sin ir equipo por equipo)
     mantenimiento.push({ id: nid(), fecha: fecha(dia(desdeSabado, 13, 0)), general: true, lugar: '', equipoId: '', equipo: 'Todo el mantenimiento', tipo: '', tarea: 'Mantenimiento del sábado', rutina: false,
       usados: [{ itemId: aceiteVG.id, nombre: aceiteVG.nombre, unidad: 'litros', cantidad: 12 }, { itemId: grasa.id, nombre: grasa.nombre, unidad: 'kg', cantidad: 1 }, { itemId: crapodina.id, nombre: crapodina.nombre, unidad: 'unidades', cantidad: 1 }],
       repuestos: 'Trapos y desengrasante', estado: '', observaciones: '' });
+    const parte = (offset, faltaron, usadosTexto) => mantenimiento.push({
+      id: nid(), fecha: fecha(dia(offset, 14, 0)), creado: dia(offset, 14, 0).getTime(), parte: true, desde: fecha(dia(offset, 8, 0)),
+      lugar: '', equipoId: '', equipo: 'Mantenimiento terminado', tipo: '', tarea: 'Mantenimiento terminado', rutina: false, general: false,
+      usados: [], repuestos: '', estado: '', observaciones: '',
+      hechos: equipos.filter((e) => !faltaron.includes(e.id)).map((e) => e.id), faltaron, total: equipos.length, usadosTexto,
+    });
+    parte(desdeSabado + 7, ['TP-CR-TOLVA'], ['Aceite ISO VG 220 20 litros', 'Grasa EP2 1,5 kg']);
+    parte(desdeSabado, FALTARON, ['Aceite ISO VG 220 12 litros', 'Grasa EP2 1 kg', 'Crapodina de prensa 1 unidad', 'Trapos y desengrasante']);
     const desdeLunes = (ahora.getDay() + 6) % 7;
     if (desdeLunes >= 1) {
       tilde(desdeLunes - 1, 16, 10, eq('L1-PRENSA-2', 'Prensa 2', 'L1', 'Prensa'));
@@ -162,11 +162,29 @@
       mant(desdeLunes - 1, 16, 40, eq('L1-CR-CHIMANGO-ACEITE', 'Caja reductora chimango aceite', 'L1', 'Reductor'), 'Se completó el aceite', 'operativo', '', [{ itemId: aceiteVG.id, nombre: aceiteVG.nombre, unidad: 'litros', cantidad: 4 }]);
     }
 
+    // Silo 1 de ejemplo: 600 tn (un número de muestra: la capacidad real se carga en la app)
+    // y un vaciado en la secadora que deja el silo al ~53%, así con un par de camiones más
+    // pasa el 60% y aparece el aviso de "ya se puede empezar a secar".
+    const silo = [];
+    const CAPACIDAD = 600000;
+    silo.push({ id: nid(), fecha: fecha(dia(12, 7, 0)), tipo: 'config', capacidad: CAPACIDAD, umbral: 60 });
+    const momento = (c) => [c.fecha, c.fechaTara, c.fechaBruto].filter(Boolean).sort().pop();
+    const alSilo = camiones.filter((c) => c.destino === 'silo1' && c.neto > 0);
+    const objetivo = Math.round(CAPACIDAD * 0.53);
+    for (let o = 1; o <= 12; o++) {
+      const corte = fecha(dia(o, 18, 0));
+      const despues = alSilo.filter((c) => momento(c) > corte).reduce((t, c) => t + c.neto, 0);
+      if (despues <= objetivo) {
+        silo.push({ id: nid(), fecha: corte, tipo: 'nivel', motivo: 'vaciado', quedan: objetivo - despues, nota: '' });
+        break;
+      }
+    }
+
     const orden = (val) => val.sort((a, b) => a.fecha.localeCompare(b.fecha));
     return {
       camiones: orden(camiones), expeller: orden(expeller), secadora: orden(secadora), produccion: orden(produccion),
       mantenimiento: orden(mantenimiento), aceite_despachos: orden(aceite),
-      stock_items: orden(items), stock_movimientos: orden(movs),
+      stock_items: orden(items), stock_movimientos: orden(movs), silo: orden(silo),
     };
   }
 

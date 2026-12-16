@@ -7,7 +7,7 @@
   'use strict';
 
   SoyaCore.config = Object.freeze({
-    version: '2.28.0',
+    version: '2.29.0',
     locale: 'es-AR',
 
     /** Cuántas filas muestran las tablas de "últimos registros". */
@@ -17,7 +17,9 @@
     diasAvisoBackup: 7,
 
     vistas: {
+      inicio:        { titulo: 'Inicio · Resumen de hoy',           icono: 'house' },
       recepcion:     { titulo: 'Recepción de Camiones',             icono: 'truck' },
+      silo:          { titulo: 'Silo 1 · Soja de los camiones',      icono: 'cylinder' },
       despacho:      { titulo: 'Despacho de Expeller',              icono: 'package-open' },
       secadora:      { titulo: 'Secadora y Tomas de Laboratorio',   icono: 'thermometer-sun' },
       produccion:    { titulo: 'Producción Operativa (Extracción)', icono: 'factory' },
@@ -161,6 +163,17 @@
 
     /** Día en que se hace el mantenimiento (0 = domingo … 6 = sábado). La producción suele cortar el viernes a las 22:00. */
     diaMantenimiento: 6,
+
+    /**
+     * Silo 1 (2.29): adónde descargan los camiones de soja. Cuando llega al
+     * `umbralSecar` (% de la capacidad) se puede empezar a secar. La capacidad se
+     * carga en la app (pantalla Silo); hasta entonces se muestran solo las toneladas.
+     */
+    silo: {
+      nombre: 'Silo 1',
+      umbralSecar: 60,
+      destinos: { silo1: 'Silo 1', secadora: 'Secadora' },
+    },
 
     /** Cómo puede quedar un equipo después de una intervención. */
     estadosEquipo: {

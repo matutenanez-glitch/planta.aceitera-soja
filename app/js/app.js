@@ -8,7 +8,7 @@
   const { $, $$, fmt, toast, alerta, descargar } = SoyaCore.ui;
   const { config, store, views, icons } = SoyaCore;
 
-  let vistaActual = 'recepcion';
+  let vistaActual = 'inicio';
 
   // ---------- Navegación ----------
   function mostrar(vista, { foco } = {}) {
@@ -27,6 +27,9 @@
 
     views[vista].refresh();
     if (foco) $('#page-title').focus();
+    // La pantalla queda en la dirección (…/#recepcion): al recargar se vuelve a la misma,
+    // y la PC de la balanza puede tener un acceso directo que abre en Recepción.
+    try { if (location.hash !== '#' + vista) history.replaceState(null, '', '#' + vista); } catch (_) { /* sin historial (página dentro de otra) */ }
   }
 
   SoyaCore.navegar = (vista) => mostrar(vista, { foco: false });
@@ -133,7 +136,9 @@
     });
 
     actualizarPanelDatos();
-    mostrar('recepcion');
+    // 2.29: la app abre en Inicio (el resumen de hoy), o en la pantalla de la dirección (#recepcion).
+    const pedida = decodeURIComponent(location.hash.slice(1));
+    mostrar(config.vistas[pedida] ? pedida : 'inicio');
     document.documentElement.dataset.listo = '1';
   });
 })(window.SoyaCore = window.SoyaCore || {});

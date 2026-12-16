@@ -24,6 +24,7 @@
     <script src="js/pdf.js" defer></script>
     <script src="js/views/recepcion.js" defer></script>
     <script src="js/views/secadora.js" defer></script>
+    <script src="js/views/silo.js" defer></script>
     <script src="js/views/produccion.js" defer></script>
     <script src="js/views/aceite.js" defer></script>
     <script src="js/views/despacho-aceite.js" defer></script>
@@ -31,6 +32,7 @@
     <script src="js/views/mantenimiento.js" defer></script>
     <script src="js/views/equipos.js" defer></script>
     <script src="js/views/resumen.js" defer></script>
+    <script src="js/views/inicio.js" defer></script>
     <script src="js/comprobantes.js" defer></script>
     <script src="js/cuenta.js" defer></script>
     <script src="js/app.js" defer></script>
@@ -52,8 +54,12 @@
         </div>
 
         <nav id="nav" aria-label="Secciones" class="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4 text-sm font-medium text-slate-400">
-            <p class="nav-group mt-2">Logística</p>
-            <button type="button" class="nav-item" data-view="recepcion" aria-current="page">
+            <button type="button" class="nav-item mt-2" data-view="inicio" aria-current="page">
+                <i data-lucide="house" class="h-4 w-4"></i> Inicio
+            </button>
+
+            <p class="nav-group">Logística</p>
+            <button type="button" class="nav-item" data-view="recepcion">
                 <i data-lucide="truck" class="h-4 w-4"></i> Recepción Camiones
             </button>
             <button type="button" class="nav-item" data-view="despacho">
@@ -64,8 +70,10 @@
             </button>
 
             <p class="nav-group">Proceso Operativo</p>
-            <button type="button" class="nav-item" data-view="secadora">
-                <i data-lucide="thermometer-sun" class="h-4 w-4"></i> Secadora
+            <!-- La Secadora (tomas de humedad) quedó fuera del menú en la 2.29: el dueño no la necesita por ahora.
+                 Su pantalla sigue en la app (view-secadora) por si vuelve. -->
+            <button type="button" class="nav-item" data-view="silo">
+                <i data-lucide="cylinder" class="h-4 w-4"></i> Silo 1
             </button>
             <button type="button" class="nav-item" data-view="produccion">
                 <i data-lucide="factory" class="h-4 w-4"></i> Producción (Turnos)
@@ -145,7 +153,7 @@
         <div class="flex-1 p-8">
 
             <!-- 2.1 RECEPCIÓN DE CAMIONES ------------------------------------------ -->
-            <section id="view-recepcion" class="view" aria-label="Recepción de camiones">
+            <section id="view-recepcion" class="view" aria-label="Recepción de camiones" hidden>
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
                     <div class="glass-panel col-span-1 flex flex-wrap items-center justify-between gap-6 rounded-2xl border-brand-500/20 bg-linear-to-r from-brand-900/20 to-transparent p-6 lg:col-span-3">
                         <div>
@@ -162,6 +170,10 @@
                                 <output id="rec-hoy-humedad" class="block text-2xl font-black text-white">-</output>
                             </div>
                             <output id="rec-hoy-kg" class="glow-text text-4xl font-black text-brand-400">0 kg</output>
+                        </div>
+                        <div class="flex w-full flex-wrap items-center gap-4 border-t border-slate-800 pt-4">
+                            <div id="rec-silo" class="min-w-64 flex-1"></div>
+                            <button type="button" class="btn-sm shrink-0" data-ir="silo"><i data-lucide="cylinder" class="h-3.5 w-3.5"></i> Ver el silo</button>
                         </div>
                     </div>
 
@@ -199,6 +211,14 @@
                                 <label for="in-carga" class="field-label font-semibold text-brand-400">Carga / Qué transporta</label>
                                 <input type="text" id="in-carga" value="Soja" required maxlength="60" placeholder="Ej: Soja, Girasol, Insumos..." aria-describedby="in-carga-ayuda" class="field border-brand-500/50 bg-slate-900 text-slate-100 shadow-inner focus:border-brand-400">
                                 <p id="in-carga-ayuda" class="field-hint">Solo la carga "Soja" cuenta como soja ingresada (total del día y humedad).</p>
+                            </div>
+                            <div id="in-destino-campo">
+                                <p class="field-label">Dónde descarga</p>
+                                <div class="grid grid-cols-2 gap-2" role="group" aria-label="Dónde descarga la soja">
+                                    <button type="button" class="seg py-2" data-destino="silo1" aria-pressed="true"><i data-lucide="cylinder" class="h-3.5 w-3.5"></i> Silo 1</button>
+                                    <button type="button" class="seg py-2" data-destino="secadora" aria-pressed="false"><i data-lucide="flame" class="h-3.5 w-3.5"></i> Secadora</button>
+                                </div>
+                                <p class="field-hint">Casi siempre al Silo 1. A la secadora, si está secando y se descarga directo por la fosa.</p>
                             </div>
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
@@ -379,6 +399,93 @@
                         <p id="caption-despachosAceite" class="table-caption"></p>
                     </div>
                 </div>
+            </section>
+
+            <!-- INICIO (2.29): resumen de hoy -------------------------------------- -->
+            <section id="view-inicio" class="view" aria-label="Inicio" hidden>
+                <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+                    <div id="ini-silo" class="glass-panel rounded-2xl p-6 xl:row-span-2"></div>
+                    <div id="ini-camiones" class="glass-panel rounded-2xl p-6"></div>
+                    <div id="ini-turnos" class="glass-panel rounded-2xl p-6"></div>
+                    <div id="ini-mantenimiento" class="glass-panel rounded-2xl p-6"></div>
+                    <div id="ini-stock" class="glass-panel rounded-2xl p-6"></div>
+                </div>
+            </section>
+
+            <!-- SILO 1 (2.29) ------------------------------------------------------- -->
+            <section id="view-silo" class="view" aria-label="Silo 1" hidden>
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                    <div class="glass-panel col-span-1 rounded-2xl p-6">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <h3 class="flex items-center gap-2 text-lg font-bold text-slate-200"><i data-lucide="cylinder" class="h-5 w-5 text-brand-400"></i> Silo 1</h3>
+                            <span id="silo-estado" class="chip"></span>
+                        </div>
+                        <div class="mt-4 flex items-center gap-6">
+                            <div id="silo-dibujo" class="shrink-0"></div>
+                            <div class="space-y-3">
+                                <div>
+                                    <p class="text-[11px] font-bold tracking-wide text-slate-400 uppercase">Tiene</p>
+                                    <output id="silo-kg" class="block text-3xl font-black text-white tabular-nums"></output>
+                                    <p id="silo-capacidad" class="text-xs text-slate-400"></p>
+                                </div>
+                                <div>
+                                    <p class="text-[11px] font-bold tracking-wide text-slate-400 uppercase">Lleno</p>
+                                    <output id="silo-porcentaje" class="block text-2xl font-black text-brand-400 tabular-nums"></output>
+                                </div>
+                                <p class="text-xs whitespace-nowrap text-slate-400"><span class="mr-1 inline-block h-0.5 w-4 bg-sky-300 align-middle"></span>Secar desde el <span id="silo-umbral"></span></p>
+                            </div>
+                        </div>
+                        <div id="silo-sin-capacidad" class="mt-4 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3 text-xs text-amber-200" hidden>
+                            Cargá la capacidad del silo para ver qué tan lleno está y que avise cuando se puede empezar a secar.
+                            <button type="button" id="silo-cargar-capacidad" class="link-btn ml-1 text-xs">Cargar la capacidad</button>
+                        </div>
+                        <div class="mt-5 grid grid-cols-1 gap-2">
+                            <button type="button" id="silo-vaciar" class="btn w-full bg-brand-500 px-3 py-2.5 text-sm text-slate-900 hover:bg-brand-400"><i data-lucide="flame" class="h-4 w-4"></i> Se vació en la secadora</button>
+                            <button type="button" id="silo-corregir" class="btn-sm w-full justify-center py-2"><i data-lucide="pencil" class="h-3.5 w-3.5"></i> Corregir el nivel (se midió)</button>
+                        </div>
+                        <button type="button" id="silo-config" class="link-btn mt-3 text-xs">Capacidad y aviso para secar</button>
+                    </div>
+
+                    <div class="glass-panel col-span-1 rounded-2xl p-6 lg:col-span-2">
+                        <h3 class="flex items-center gap-2 font-semibold text-slate-200"><i data-lucide="truck" class="h-4 w-4 text-brand-400"></i> Lo que entró al silo</h3>
+                        <p id="silo-desde" class="mt-1 text-xs text-slate-400"></p>
+                        <p id="silo-entradas-total" class="mt-3 text-sm font-semibold text-slate-200"></p>
+                        <ul id="silo-entradas" class="mt-2 divide-y divide-slate-800 rounded-xl border border-slate-800 empty:hidden"></ul>
+                        <p id="silo-entradas-mas" class="mt-2 text-xs text-slate-500" hidden></p>
+                        <div class="mt-5 rounded-xl border border-orange-400/30 bg-orange-500/5 p-4">
+                            <p class="flex items-center gap-1.5 text-sm font-semibold text-orange-300"><i data-lucide="flame" class="h-4 w-4"></i> Directo a la secadora hoy</p>
+                            <p id="silo-secadora" class="mt-1 text-sm text-slate-300"></p>
+                        </div>
+                        <p class="mt-5 text-[11px] leading-relaxed text-slate-500">
+                            Recorrido de la soja: <b class="text-slate-300">camiones</b> → <b class="text-brand-300">Silo 1</b> → <b class="text-slate-300">secadora</b> → <b class="text-slate-300">Silo 2</b> (se ventila y enfría) → <b class="text-slate-300">Silo 3</b> (producción).
+                            En Recepción, con cada camión de soja se elige si descarga en el Silo 1 o directo en la secadora.
+                        </p>
+                    </div>
+                </div>
+
+                <dialog id="silo-dialogo" class="dialogo max-w-md" aria-labelledby="silo-dialogo-titulo">
+                    <form id="silo-form" autocomplete="off" novalidate>
+                        <div class="flex items-start justify-between gap-4 border-b border-slate-800 p-5">
+                            <h3 id="silo-dialogo-titulo" class="text-lg font-bold text-white"></h3>
+                            <button type="button" id="silo-dialogo-cerrar" class="btn-icon" aria-label="Cerrar"><i data-lucide="x" class="h-4 w-4"></i></button>
+                        </div>
+                        <div class="space-y-4 p-5 text-sm">
+                            <p id="silo-dialogo-ayuda" class="text-xs text-slate-400"></p>
+                            <div>
+                                <label for="silo-dialogo-valor" id="silo-dialogo-label" class="field-label"></label>
+                                <input type="number" id="silo-dialogo-valor" min="0" step="0.1" inputmode="decimal" class="field text-lg font-bold">
+                            </div>
+                            <div id="silo-dialogo-umbral-campo">
+                                <label for="silo-dialogo-umbral" class="field-label">Avisar para secar al (%)</label>
+                                <input type="number" id="silo-dialogo-umbral" min="1" max="100" step="1" inputmode="numeric" class="field">
+                            </div>
+                        </div>
+                        <div class="flex justify-end gap-2 border-t border-slate-800 p-4">
+                            <button type="button" id="silo-dialogo-cancelar" class="btn-cancelar py-2 text-sm">Cancelar</button>
+                            <button type="submit" id="silo-dialogo-guardar" class="btn w-auto bg-brand-500 px-4 py-2 text-sm text-slate-900 hover:bg-brand-400"></button>
+                        </div>
+                    </form>
+                </dialog>
             </section>
 
             <!-- 2.4 SECADORA ------------------------------------------------------- -->
@@ -642,31 +749,54 @@
 
             <!-- 2.8 REGISTRO DE MANTENIMIENTO --------------------------------------- -->
             <section id="view-mantenimiento" class="view" aria-label="Mantenimiento mecánico" hidden>
+                <dialog id="mant-terminar-dialogo" class="dialogo max-w-lg" aria-labelledby="mant-terminar-titulo">
+                    <div class="flex items-start justify-between gap-4 border-b border-slate-800 p-5">
+                        <h3 id="mant-terminar-titulo" class="flex items-center gap-2 text-lg font-bold text-white"><i data-lucide="flag" class="h-5 w-5 text-emerald-400"></i> Terminar el mantenimiento</h3>
+                        <button type="button" id="mant-terminar-cerrar" class="btn-icon" aria-label="Cerrar"><i data-lucide="x" class="h-4 w-4"></i></button>
+                    </div>
+                    <div class="space-y-4 p-5 text-sm">
+                        <p id="mant-terminar-hechos" class="text-base font-semibold text-slate-100"></p>
+                        <div id="mant-terminar-faltan-caja">
+                            <p class="text-xs font-semibold text-amber-300">Quedan sin hacer (van a figurar como pendientes la próxima vez):</p>
+                            <ul id="mant-terminar-faltan" class="mt-1 max-h-48 space-y-0.5 overflow-y-auto text-xs text-slate-300"></ul>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-300">Se usó:</p>
+                            <p id="mant-terminar-usados" class="mt-0.5 text-xs text-slate-400"></p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap justify-end gap-2 border-t border-slate-800 p-4">
+                        <button type="button" id="mant-terminar-cancelar" class="btn-cancelar py-2 text-sm">Seguir con el mantenimiento</button>
+                        <button type="button" id="mant-terminar-ok" class="btn w-auto bg-emerald-500 px-4 py-2 text-sm text-slate-950 hover:bg-emerald-400">Terminar y guardar</button>
+                    </div>
+                </dialog>
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                    <!-- 1. Tilde por equipo: a qué equipos se les hizo el mantenimiento esta semana -->
+                    <!-- 1. Tilde por equipo en el mantenimiento en curso; "Terminar mantenimiento" lo guarda y vuelve a cero (2.29) -->
                     <div class="glass-panel col-span-1 rounded-2xl p-6 lg:col-span-3" aria-labelledby="semana-titulo">
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>
-                                <h3 id="semana-titulo" class="flex items-center gap-2 text-lg font-bold text-slate-200"><i data-lucide="clipboard-check" class="h-5 w-5 text-emerald-400"></i> Mantenimiento de la semana</h3>
-                                <p class="mt-1 text-xs text-slate-400">Tildá cada equipo al que se le hizo el mantenimiento. Lo que se usó (aceite, grasa, repuestos) se anota abajo, en <strong class="text-slate-300">Qué se usó</strong>.</p>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <button type="button" id="semana-anterior" class="btn-icon" aria-label="Semana anterior" title="Semana anterior"><i data-lucide="chevron-left" class="h-4 w-4"></i></button>
-                                <p id="semana-rango" class="min-w-44 text-center text-sm font-semibold text-slate-200" aria-live="polite"></p>
-                                <button type="button" id="semana-siguiente" class="btn-icon" aria-label="Semana siguiente" title="Semana siguiente"><i data-lucide="chevron-right" class="h-4 w-4"></i></button>
+                                <h3 id="semana-titulo" class="flex items-center gap-2 text-lg font-bold text-slate-200"><i data-lucide="clipboard-check" class="h-5 w-5 text-emerald-400"></i> Mantenimiento en curso</h3>
+                                <p class="mt-1 text-xs text-slate-400">1. Tildá cada equipo al que se le hizo el mantenimiento. 2. Anotá abajo lo que se usó (<strong class="text-slate-300">Qué se usó</strong>). 3. Al final, tocá <strong class="text-slate-300">Terminar mantenimiento</strong>: queda guardado y los tildes vuelven a cero para la próxima.</p>
+                                <p id="semana-rango" class="mt-1 text-xs font-semibold text-slate-300" aria-live="polite"></p>
                             </div>
                         </div>
+                        <p id="mant-sin-terminar" class="mt-3 flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200" hidden></p>
                         <div class="mt-4 flex items-center gap-3">
                             <div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-800" aria-hidden="true"><div id="semana-barra" class="h-full rounded-full bg-emerald-500 transition-all"></div></div>
                             <p id="semana-total" class="text-sm font-bold text-emerald-300 tabular-nums"></p>
+                            <button type="button" id="mant-terminar" class="btn w-auto shrink-0 bg-emerald-500 px-4 py-2.5 text-sm text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"><i data-lucide="flag" class="h-4 w-4"></i> Terminar mantenimiento</button>
                         </div>
                         <div id="semana-lugares" class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
                         <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3">
                             <div class="min-w-0">
-                                <p class="flex items-center gap-1.5 text-xs font-semibold text-slate-200"><i data-lucide="package-minus" class="h-3.5 w-3.5 text-brand-400"></i> Repuestos usados en la semana</p>
+                                <p class="flex items-center gap-1.5 text-xs font-semibold text-slate-200"><i data-lucide="package-minus" class="h-3.5 w-3.5 text-brand-400"></i> Repuestos usados en este mantenimiento</p>
                                 <p id="semana-usados" class="mt-0.5 text-xs text-slate-400"></p>
                             </div>
                             <button type="button" id="semana-anotar" class="btn-sm shrink-0"><i data-lucide="plus" class="h-3.5 w-3.5"></i> Anotar repuestos del mantenimiento</button>
+                        </div>
+                        <div id="mant-partes-caja" class="mt-5" hidden>
+                            <p class="mb-1.5 text-[11px] font-bold tracking-wider text-slate-500 uppercase">Mantenimientos terminados</p>
+                            <ul id="mant-partes" class="divide-y divide-slate-800 rounded-xl border border-slate-800"></ul>
                         </div>
                     </div>
 
@@ -734,7 +864,7 @@
                     <div class="glass-panel col-span-1 flex flex-col rounded-2xl p-6 lg:col-span-2">
                         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                             <h3 class="font-semibold text-slate-200">Historial de mantenimientos</h3>
-                            <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-400"><input type="checkbox" id="mant-ver-tildes" class="check-equipo"> Mostrar también los tildes de la semana</label>
+                            <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-400"><input type="checkbox" id="mant-ver-tildes" class="check-equipo"> Mostrar también los tildes</label>
                         </div>
                         <div class="flex-1 overflow-x-auto">
                             <table class="data-table">

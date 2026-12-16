@@ -17,7 +17,7 @@ async def main():
         page = await ctx.new_page()
         errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
         await page.clock.set_fixed_time(datetime(2026, 11, 26, 8, 0, tzinfo=AR))
-        await page.goto(APP)
+        await page.goto(APP + '#recepcion')
         await page.evaluate(BORRAR_DATOS); await page.reload(); await page.wait_for_timeout(300)
         async def hora(h, m):
             await page.clock.set_fixed_time(datetime(2026, 11, 26, h, m, tzinfo=AR))

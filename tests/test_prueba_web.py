@@ -20,7 +20,7 @@ async def main():
             page.on('console', lambda m: csp.append(m.text) if 'Content Security Policy' in m.text or 'Refused' in m.text else None)
             page.on('request', lambda r: ext.append(r.url) if not r.url.startswith('http://localhost:8765') and not r.url.startswith('data:') else None)
             page.on('response', lambda r: fallos.append(r.url) if r.status >= 400 else None)
-            await page.goto('http://localhost:8765/index.html'); await page.wait_for_timeout(700)
+            await page.goto('http://localhost:8765/index.html#recepcion'); await page.wait_for_timeout(700)
             check("abre sin errores ni bloqueos", not errs and not csp and not fallos, str(errs[:2] + csp[:2] + fallos[:2]))
             check("no pide nada de afuera", not ext, str(ext[:3]))
             check("bienvenida la primera vez", await page.is_visible('#prueba-bienvenida'))
@@ -38,7 +38,7 @@ async def main():
             await page.click('#prueba-sugerir')
             check("sugerencia abre", await page.is_visible('#prueba-sug-dialogo'))
             await page.keyboard.press('Escape')
-            for v in ['secadora', 'mantenimiento', 'equipos', 'stock', 'resumen']:
+            for v in ['inicio', 'silo', 'mantenimiento', 'equipos', 'stock', 'resumen']:
                 await page.click(f'[data-view="{v}"]'); await page.wait_for_timeout(250)
             check("recorre las pantallas sin errores", not errs, str(errs[:2]))
             await page.reload(); await page.wait_for_timeout(500)

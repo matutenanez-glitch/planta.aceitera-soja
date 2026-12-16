@@ -18,7 +18,7 @@ async def main():
         page = await (await b.new_context(viewport={'width': 1440, 'height': 1000}, timezone_id='America/Argentina/Buenos_Aires')).new_page()
         errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
         await page.clock.set_fixed_time(datetime(2026, 11, 25, 15, 0, tzinfo=AR))
-        await page.goto(APP)
+        await page.goto(APP + '#recepcion')
         await page.evaluate(SEMBRAR, SEED)
         await page.reload(); await page.wait_for_timeout(400)
         r = await page.evaluate(leer('mantenimiento') + '[0]')

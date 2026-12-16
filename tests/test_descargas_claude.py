@@ -28,7 +28,7 @@ async def main():
             page = await ctx.new_page()
             errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
             descargas = []; page.on('download', lambda d: descargas.append(d.suggested_filename))
-            await page.goto('http://localhost:8772/index.html'); await page.wait_for_timeout(800)
+            await page.goto('http://localhost:8772/index.html#recepcion'); await page.wait_for_timeout(800)
             await abrir_pdf(page)
             await page.click('#comp-descargar'); await page.wait_for_timeout(300)
             g = await page.evaluate('window.__guardados')
@@ -47,7 +47,7 @@ async def main():
             # Fuera de Claude (Vercel / PC): descarga normal
             ctx = await b.new_context(viewport={'width': 1440, 'height': 1000}, accept_downloads=True)
             page = await ctx.new_page()
-            await page.goto('http://localhost:8772/index.html'); await page.wait_for_timeout(800)
+            await page.goto('http://localhost:8772/index.html#recepcion'); await page.wait_for_timeout(800)
             await abrir_pdf(page)
             async with page.expect_download() as d:
                 await page.click('#comp-descargar')

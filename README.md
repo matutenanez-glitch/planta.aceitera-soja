@@ -1,7 +1,7 @@
 # Gestión Aceitera — Gestión de plantas aceiteras de soja
 
 App de escritorio para registrar la operación diaria de una planta aceitera:
-recepción de camiones, despacho de expeller, retiro de aceite, secadora, producción por turnos,
+recepción de camiones, silo, despacho de expeller, retiro de aceite, producción por turnos,
 aceite por día y turno, estado de equipos, mantenimiento, stock de repuestos y resumen por día y por mes.
 Todos los registros se pueden editar y borrar.
 
@@ -67,7 +67,7 @@ app/                     ← la aplicación (esto es lo que se instala en la pla
   js/comprobantes.js     comprobante de pesada e informe por empresa (PDF, WhatsApp, correo)
   js/cuenta.js           pantalla de la cuenta del dueño y estado de la nube
   js/graficos.js         gráficos de columnas y de línea en SVG (sin librerías)
-  js/views/*.js          una vista por archivo (recepción, secadora, aceite…)
+  js/views/*.js          una vista por archivo (inicio, recepción, silo, aceite…)
   js/app.js              arranque y navegación
 src/styles.css           ← fuente de los estilos (Tailwind CSS v4)
 scripts/build-css.mjs    compila src/styles.css → app/css/styles.css
@@ -104,6 +104,13 @@ archivo/                 versiones anteriores y el circuito de tanques (en pausa
 - **Informe por empresa en PDF.** Está en el botón de la tabla. Lista los camiones de una empresa (o de todas) en un período, con el total de kg y la humedad promedio. Si son muchos, ocupa varias páginas.
 - **Datos de la planta.** El nombre, el CUIT, la dirección y el teléfono que salen en los PDF se completan una vez y quedan guardados en esa PC.
 - **Los PDF se generan en la PC** (`app/js/pdf.js`), sin internet y sin librerías externas.
+- **Silo 1** (2.29): en cada camión de soja se elige **dónde descarga**: en el **Silo 1** (casi siempre) o **directo en la secadora** (cuando está secando y se descarga por la fosa). El viaje siguiente de la misma ficha va al mismo lugar, y tocando el destino en el escalón se cambia. Arriba de Recepción se ve cuánto tiene el Silo 1, y la pantalla **Silo 1** lo muestra dibujado, con:
+    - las toneladas y, con la **capacidad** cargada, el porcentaje; cuando pasa el **% para secar** (60%, se puede cambiar) avisa que ya se puede empezar a secar, y al 95% que está lleno;
+    - **Se vació en la secadora** (con lo que quedó, si quedó algo) y **Corregir el nivel** (si se midió): desde ahí vuelve a sumar con cada camión;
+    - lo que entró desde el último vaciado, camión por camión, y lo que fue directo a la secadora hoy.
+    - Recorrido de la soja: camiones → Silo 1 → secadora → Silo 2 (se ventila y enfría) → Silo 3 (producción). La app sigue el Silo 1.
+    - Los camiones de antes de la 2.29 no tienen destino y no cuentan.
+- **Secadora (fuera del menú desde la 2.29):** el dueño no la necesita por ahora; la pantalla sigue en la app (`view-secadora`) por si vuelve. Lo de abajo es cómo funciona.
 - **Soja para secar:** arriba de la Secadora se ve la soja que entró hoy en los camiones (los mismos kg que en Recepción): kg, camiones y humedad de ingreso, con el detalle de cada camión. Abajo dice cuánto entró ayer, y avisa si hay camiones de soja en planta esperando la tara (sus kg se suman al cargarla).
 - **Secadora:** la soja que pasa por la secadora ya está mezclada en el silo, así que las tomas no son de ningún camión. Cada toma registra la humedad **en caliente** y **en frío**. Arriba se ven las tomas del día, sus promedios y la hora de la última.
 - **Datos anteriores a la 2.18:** las tomas viejas de la secadora conservan la empresa y la humedad del camión que tenían. En el resumen de esos días, la humedad de ingreso sale de esos datos.
@@ -149,29 +156,31 @@ Los equipos están ordenados por **lugar**, cada uno con su nombre (en `config.j
 
 **Mantenimientos** tiene tres partes:
 
-1. **Mantenimiento de la semana:** un tilde por equipo, agrupado por lugar, para marcar a qué equipos se les hizo el mantenimiento.
+1. **Mantenimiento en curso** (2.29): un tilde por equipo, agrupado por lugar, para marcar a qué equipos se les hizo el mantenimiento.
     - Cada lugar muestra cuántos van ("9 de 13") y tiene un botón **Tildar todos**.
-    - Las flechas pasan a semanas anteriores, por si algo quedó sin tildar. Un tilde en una semana pasada queda con fecha del sábado de esa semana.
-    - Un equipo queda tildado si tiene cualquier mantenimiento cargado esa semana (de lunes a domingo).
+    - Al final se toca **Terminar mantenimiento**: muestra cuántos se hicieron, **cuáles quedan sin hacer** y lo que se usó, y al confirmar guarda un **parte** y los tildes **vuelven a cero** para el próximo. Se puede deshacer, y el último terminado se puede **Reabrir**.
+    - En **Mantenimientos terminados** quedan los últimos partes (fecha, "32 de 34 equipos", qué faltó y qué se usó). Lo que faltó aparece marcado **"quedó pendiente"** en el mantenimiento siguiente.
+    - Un equipo queda tildado si tiene cualquier mantenimiento cargado después del último "Terminar". Si pasa una semana sin terminar, la app avisa.
+    - Antes del primer "Terminar" (datos de versiones anteriores), el mantenimiento en curso es el de esta semana, como era antes.
     - Destildar borra el tilde. Si el equipo tiene cargado lo que se usó, se borra desde el historial.
     - El tilde no cambia cómo quedó el equipo: un equipo fuera de servicio sigue así hasta que se cargue que quedó operativo.
 2. **Qué se usó:** con los botones **Aceite**, **Grasa** y **Repuesto** se agrega lo que se usó. Hay dos formas:
     - **Todo el mantenimiento** (la de siempre): lo que se usó en el mantenimiento, **todo junto, sin elegir equipo por equipo** (son unos 35). Los repuestos aparecen agrupados por para qué son (prensas, cajas reductoras, bombas…). No tilda ningún equipo: eso se hace con los tildes.
-    - **Un equipo**: para algo puntual (por ejemplo, un cambio de crapodinas en la Prensa 3). Se eligen el lugar, el equipo y cómo quedó, y el equipo queda tildado en la semana.
-    - Debajo de los tildes, **Repuestos usados en la semana** suma todo lo usado, con un botón para anotar los repuestos del mantenimiento.
+    - **Un equipo**: para algo puntual (por ejemplo, un cambio de crapodinas en la Prensa 3). Se eligen el lugar, el equipo y cómo quedó, y el equipo queda tildado en el mantenimiento en curso.
+    - Debajo de los tildes, **Repuestos usados en este mantenimiento** suma todo lo usado, con un botón para anotar los repuestos del mantenimiento.
     - Cada botón ofrece solo lo del stock que corresponde (aceites, grasas o repuestos; de los repuestos, primero los del tipo del equipo).
     - Se pone la cantidad en litros, kg o unidades, y se ve cuánto va a quedar.
-    - Al guardar se descuenta solo del stock (y, en **Un equipo**, el equipo queda tildado en la semana).
+    - Al guardar se descuenta solo del stock (y, en **Un equipo**, el equipo queda tildado en el mantenimiento en curso).
     - **Otros** es para lo que no está en el stock.
     - **Qué se hizo** es opcional (por ejemplo, "cambio de crapodinas"). En **Un equipo** también se carga **cómo quedó** el equipo.
-3. **Historial:** todos los mantenimientos, para corregir o borrar. Los tildes de la semana se muestran solo si se pide.
+3. **Historial:** todos los mantenimientos, para corregir o borrar. Los tildes se muestran solo si se pide.
 
 **Estado de equipos.** Hay un panel por lugar, con un pantallazo de cómo está:
 - cuántos equipos quedaron *Operativos*, *Con observaciones* o *Fuera de servicio*, y cuántos no tienen registros;
 - cuándo fue su último mantenimiento;
 - equipo por equipo, lo último que se le hizo y hace cuánto.
 
-Cada lugar muestra también cuántos equipos tienen el mantenimiento de **esta semana** hecho, y cada equipo dice "Hecho" (con el día) o "Pendiente". Al tocar un equipo se ve su historial y se puede registrar lo que se usó.
+Cada lugar muestra también cuántos equipos están hechos en el **mantenimiento en curso**, y cada equipo dice "Hecho" (con el día) o "Pendiente". Al tocar un equipo se ve su historial y se puede registrar lo que se usó.
 
 **Mantenimientos anteriores a la 2.21:**
 - Prensa 1 a 4 quedan en la Línea 1 y Prensa 5 a 8 en la Línea 2, con su historial.
@@ -276,6 +285,11 @@ npm run test:archivo # prueba el cálculo del circuito de tanques (archivado)
 
 ## Historial
 
+- **2.29.0**: para presentar la versión de prueba:
+  - **Inicio:** la app abre en un resumen de hoy (Silo 1, camiones en planta, aceite de hoy y turnos sin cargar, mantenimiento en curso y pendientes, repuestos para reponer), con un botón a cada pantalla. La pantalla queda en la dirección (`…/#recepcion`): al recargar se vuelve a la misma.
+  - **Silo 1:** en cada camión de soja se elige si descarga en el Silo 1 o directo en la secadora; el silo muestra cuánto se va llenando (capacidad, % para secar, vaciado y corrección).
+  - **Mantenimientos:** botón **Terminar mantenimiento**: guarda un parte (hecho, faltó, usado) y los tildes vuelven a cero; lo que faltó queda como pendiente.
+  - La **Secadora** sale del menú (sigue en la app).
 - **2.28.0**: los datos se guardan en **IndexedDB** en vez de localStorage, que se llenaba en 2 o 3 años de uso. El paso desde la 2.27 es automático; sin IndexedDB sigue con localStorage. Las **pruebas automáticas** pasan al repositorio (`tests/`, `npm test`), con una nueva de almacenamiento (paso desde la 2.27, 30.000 viajes, colección dañada, sin IndexedDB).
 - **2.27.1**: **Resumen del mes:** los gráficos (soja, aceite, expeller) quedan **dentro de su recuadro** en cualquier pantalla: miden el ancho real del recuadro, el margen de los números se ajusta solo y las fechas de abajo no se pisan.
 - **2.27.0**: **Mantenimientos:** los repuestos, el aceite y la grasa del mantenimiento se cargan **todos juntos** ("Todo el mantenimiento"), sin elegir equipo por equipo; salen del stock y no tildan equipos. "Un equipo" queda para algo puntual. Debajo de los tildes, **Repuestos usados en la semana**.

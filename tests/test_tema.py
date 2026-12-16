@@ -10,7 +10,7 @@ async def main():
         b = await p.chromium.launch()
         page = await (await b.new_context(viewport={'width': 1440, 'height': 1000})).new_page()
         errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
-        await page.goto(APP)
+        await page.goto(APP + '#recepcion')
         await page.evaluate("localStorage.clear()"); await page.reload(); await page.wait_for_timeout(300)
         check("arranca en modo noche", await page.evaluate("document.documentElement.dataset.tema") == 'oscuro' and await page.inner_text('#btn-tema') == 'Modo día')
         check("paneles sólidos, sin desenfoque", await page.evaluate("(()=>{const c=getComputedStyle(document.querySelector('.glass-panel'));return c.backgroundColor==='rgb(12, 19, 36)'&&c.backdropFilter==='none'})()"))

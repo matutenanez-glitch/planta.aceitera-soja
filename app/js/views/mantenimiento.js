@@ -1,10 +1,12 @@
 /*
  * Vista: Mantenimientos, en tres partes.
  *
- * 1. Mantenimiento de la semana: un tilde por equipo, por lugar (Línea 1,
+ * 1. Mantenimiento en curso (2.29): un tilde por equipo, por lugar (Línea 1,
  *    Línea 2, …; ver config.lugares). Tildar guarda un registro corto
  *    ("Mantenimiento hecho", rutina: true). Un equipo queda tildado si tiene
- *    cualquier mantenimiento cargado esa semana (de lunes a domingo).
+ *    cualquier mantenimiento cargado después del último "Terminar mantenimiento".
+ *    Terminar guarda un parte (parte: true: hechos, faltaron, usadosTexto) y los
+ *    tildes vuelven a cero; lo que faltó figura como pendiente la vez siguiente.
  * 2. Qué se usó: aceite, grasa y repuestos. Salen del stock (usados: [{ itemId,
  *    nombre, unidad, cantidad }]) y se descuentan solos (ver views/stock.js). Lo
  *    que no está en el stock va como texto. Dos formas (2.27):
@@ -12,7 +14,7 @@
  *      sin ir equipo por equipo (hay unos 35). Se guarda con general: true, sin
  *      equipo, y no tilda ningún equipo.
  *    - "Un equipo": para algo puntual (un cambio de crapodinas en una prensa). El
- *      equipo queda tildado en la semana.
+ *      equipo queda tildado en el mantenimiento en curso.
  * 3. Historial de todos los registros, para corregir o borrar.
  *
  * Cada registro guarda el equipo (equipoId), su lugar, su nombre y su tipo
@@ -49,8 +51,13 @@
   }
 
   // =====================================================================
-  // 1. Mantenimiento de la semana
+  // 1. Mantenimiento en curso (2.29)
   // =====================================================================
+  // Los tildes son del mantenimiento EN CURSO: todo lo cargado después del último
+  // "Terminar mantenimiento". Al terminar se guarda un parte (parte: true) con lo que
+  // se hizo, lo que faltó y lo que se usó, y los tildes vuelven a cero. Sin ningún
+  // parte todavía (datos de antes de la 2.29), el mantenimiento en curso es el de
+  // esta semana, como antes.
   const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   /** Lunes (YYYY-MM-DD) de la semana de un día. */
   function lunesDe(iso) {
@@ -60,16 +67,35 @@
   const corta = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
   const conDia = (fecha) => `${DIAS[turnos.fechaDia(String(fecha).slice(0, 10)).getDay()]} ${corta(String(fecha))}`;
   const enSemana = (r, lunes) => { const d = String(r.fecha).slice(0, 10); return d >= lunes && d <= turnos.sumarDias(lunes, 6); };
+  const porFecha = (a, b) => String(a.fecha).localeCompare(String(b.fecha)) || (Number(a.modificado) || 0) - (Number(b.modificado) || 0);
+  /** Parte de un mantenimiento terminado. */
+  const esParte = (r) => !!(r && r.parte === true);
+  const DIAS_SIN_TERMINAR = 6;
 
-  let semana = lunesDe(SoyaCore.ui.hoy());
   /** Tilde que hay que volver a enfocar después de redibujar (para usar con teclado). */
   let focoPendiente = null;
-  const esSemanaActual = () => semana === lunesDe(SoyaCore.ui.hoy());
 
-  /** Registros de la semana por equipo: Map equipoId → [registros]. */
-  function registrosDeSemana(lunes) {
+  const partes = () => store.todos('mantenimiento').filter(esParte).sort(porFecha);
+
+  /** El mantenimiento en curso: desde cuándo, y qué registros le tocan. */
+  function curso() {
+    const todos = store.todos('mantenimiento');
+    const lista = todos.filter(esParte).sort(porFecha);
+    const ultimo = lista[lista.length - 1] || null;
+    const lunes = lunesDe(SoyaCore.ui.hoy());
+    // Con la misma fecha (el mismo minuto) que el parte, cuenta lo que se guardó después de él.
+    const orden = new Map(todos.map((r, i) => [r.id, i]));
+    const despues = (r) => String(r.fecha) > String(ultimo.fecha)
+      || (String(r.fecha) === String(ultimo.fecha) && (orden.get(r.id) ?? -1) > (orden.get(ultimo.id) ?? -1));
+    const incluye = (r) => !esParte(r) && (ultimo ? despues(r) : String(r.fecha).slice(0, 10) >= lunes);
+    const registros = todos.filter(incluye).sort(porFecha);
+    return { ultimo, incluye, registros, pendientesAntes: new Set(ultimo ? ultimo.faltaron || [] : []) };
+  }
+
+  /** Registros del mantenimiento en curso por equipo: Map equipoId → [registros]. */
+  function porEquipoDe(registros) {
     const porEquipo = new Map();
-    store.todos('mantenimiento').filter((r) => enSemana(r, lunes)).forEach((r) => {
+    registros.forEach((r) => {
       const eq = planta.de(r);
       if (!eq) return;
       if (!porEquipo.has(eq.id)) porEquipo.set(eq.id, []);
@@ -78,58 +104,66 @@
     return porEquipo;
   }
 
-  /** Todo lo que se usó en la semana (de todos los registros), sumado por repuesto. */
-  function usadosDeSemana(lunes) {
+  /** Lo que se usó en unos registros, sumado por repuesto, como textos. */
+  function usadosDe(registros) {
     const porItem = new Map();
-    store.todos('mantenimiento').filter((r) => enSemana(r, lunes)).forEach((r) => stock.usosDe(r).forEach((u) => {
+    registros.forEach((r) => stock.usosDe(r).forEach((u) => {
       const previo = porItem.get(u.itemId);
       if (previo) previo.cantidad = stock.redondear(previo.cantidad + Number(u.cantidad));
       else porItem.set(u.itemId, { itemId: u.itemId, nombre: u.nombre, unidad: u.unidad, cantidad: Number(u.cantidad) });
     }));
-    return [...porItem.values()].map((u) => {
+    const textos = [...porItem.values()].map((u) => {
       const item = store.buscar('stock', u.itemId);
       return `${item ? item.nombre : u.nombre} ${stock.cantidadTexto(u.cantidad, item ? item.unidad : u.unidad)}`;
     });
-  }
-
-  /** Fecha para un tilde: ahora si es esta semana; si no, el sábado de esa semana. */
-  function fechaTilde() {
-    if (esSemanaActual()) return ahora();
-    const dia = turnos.sumarDias(semana, (SoyaCore.config.diaMantenimiento + 6) % 7);
-    return `${dia} 12:00`;
+    registros.forEach((r) => { if (r.repuestos && r.repuestos !== 'Ninguno') textos.push(r.repuestos); });
+    return textos;
   }
 
   function tildar(eq) {
     return store.agregar('mantenimiento', {
-      fecha: fechaTilde(), lugar: eq.lugar, equipoId: eq.id, equipo: eq.nombre, tipo: eq.tipo,
+      fecha: ahora(), lugar: eq.lugar, equipoId: eq.id, equipo: eq.nombre, tipo: eq.tipo,
       tarea: TAREA_TILDE, rutina: true, usados: [], repuestos: '', estado: '', observaciones: '',
     });
   }
 
-  /** Destildar: borra los tildes de esa semana. Si tiene algo más cargado, no se puede. */
+  /** Destildar: borra los tildes del mantenimiento en curso. Si tiene algo más cargado, no se puede. */
   function destildar(eq, registros) {
     const otros = registros.filter((r) => !esTilde(r));
     if (otros.length) {
-      toast(`${eq.nombre} tiene cargado ${otros.length === 1 ? 'un mantenimiento' : `${otros.length} mantenimientos`} esta semana (en el historial). Para destildarlo, borralo ahí.`, 'aviso');
+      toast(`${eq.nombre} tiene cargado ${otros.length === 1 ? 'un mantenimiento' : `${otros.length} mantenimientos`} en este mantenimiento (en el historial). Para destildarlo, borralo ahí.`, 'aviso');
       return false;
     }
     registros.forEach((r) => store.borrar('mantenimiento', r.id));
     return true;
   }
 
-  function dibujarSemana() {
-    const domingo = turnos.sumarDias(semana, 6);
-    $('#semana-rango').textContent = esSemanaActual()
-      ? `Esta semana · ${corta(semana)} al ${corta(domingo)}`
-      : `Semana del ${corta(semana)} al ${corta(domingo)}`;
-    $('#semana-siguiente').disabled = esSemanaActual();
+  /** "Línea 1: Prensa 1, Prensa 3 · Línea 2: Prensa 7" */
+  function nombresPorLugar(ids) {
+    const set = new Set(ids);
+    return planta.lugares().map((l) => {
+      const de = l.equipos.filter((e) => set.has(e.id)).map((e) => e.nombre);
+      return de.length ? `${l.nombre}: ${de.join(', ')}` : null;
+    }).filter(Boolean).join(' · ');
+  }
 
-    const porEquipo = registrosDeSemana(semana);
+  function dibujarSemana() {
+    const c = curso();
+    const porEquipo = porEquipoDe(c.registros);
     const lugares = planta.lugares();
     const total = lugares.reduce((s, l) => s + l.equipos.length, 0);
     const hechos = lugares.reduce((s, l) => s + l.equipos.filter((e) => porEquipo.has(e.id)).length, 0);
     $('#semana-total').textContent = `${hechos} de ${total} equipos`;
     $('#semana-barra').style.width = `${total ? Math.round((hechos / total) * 100) : 0}%`;
+    const primero = c.registros[0];
+    $('#semana-rango').textContent = primero
+      ? `Empezó el ${conDia(primero.fecha)}${c.ultimo ? ` · el anterior se terminó el ${conDia(c.ultimo.fecha)}` : ''}`
+      : c.ultimo ? `Todavía no se tildó nada · el anterior se terminó el ${conDia(c.ultimo.fecha)}` : 'Todavía no se tildó nada.';
+    $('#mant-terminar').disabled = !c.registros.length;
+    $('#mant-terminar').title = c.registros.length ? '' : 'Primero tildá los equipos que se hicieron';
+    const viejo = primero && turnos.sumarDias(String(primero.fecha).slice(0, 10), DIAS_SIN_TERMINAR) < SoyaCore.ui.hoy();
+    $('#mant-sin-terminar').hidden = !viejo;
+    if (viejo) $('#mant-sin-terminar').textContent = `Este mantenimiento empezó el ${conDia(primero.fecha)} y no se terminó. Si ya se hizo, tocá "Terminar mantenimiento" así el próximo arranca de cero.`;
 
     $('#semana-lugares').replaceChildren(...lugares.map((l) => {
       const hechosLugar = l.equipos.filter((e) => porEquipo.has(e.id)).length;
@@ -149,6 +183,7 @@
           const hecho = regs.length > 0;
           const conUsos = regs.some((r) => stock.usosDe(r).length || (r.repuestos && r.repuestos !== 'Ninguno'));
           const ultimo = regs.map((r) => r.fecha).sort().pop();
+          const pendiente = !hecho && c.pendientesAntes.has(e.id);
           const caja = el('input', { className: 'check-equipo', attrs: { type: 'checkbox', 'data-tilde': e.id, 'aria-label': `${e.nombre} (${l.nombre}): mantenimiento hecho` } });
           caja.checked = hecho;
           return el('li', null, [
@@ -156,6 +191,7 @@
               caja,
               el('span', { className: 'min-w-0 flex-1 leading-snug', text: e.nombre }),
               conUsos ? el('i', { attrs: { 'data-lucide': 'package-minus', title: 'Con repuestos o consumibles cargados' }, className: 'h-3.5 w-3.5 shrink-0 text-brand-400' }) : null,
+              pendiente ? el('span', { className: 'shrink-0 rounded border border-amber-400/50 px-1 text-[10px] font-semibold text-amber-300', attrs: { 'data-pendiente': e.id, title: 'No se hizo en el mantenimiento anterior' }, text: 'quedó pendiente' }) : null,
               el('span', { className: 'shrink-0 text-[11px] tabular-nums text-slate-500', text: hecho ? conDia(ultimo) : '' }),
             ]),
           ]);
@@ -163,8 +199,9 @@
       ]);
     }));
     SoyaCore.icons.render($('#semana-lugares'));
-    const usados = usadosDeSemana(semana);
-    $('#semana-usados').textContent = usados.length ? usados.join(' · ') : 'Todavía no se anotaron repuestos en esta semana.';
+    const usados = usadosDe(c.registros);
+    $('#semana-usados').textContent = usados.length ? usados.join(' · ') : 'Todavía no se anotaron repuestos en este mantenimiento.';
+    dibujarPartes();
     if (focoPendiente) {
       const caja = document.querySelector(`#semana-lugares [data-tilde="${focoPendiente}"]`);
       if (caja) caja.focus();
@@ -172,14 +209,88 @@
     }
   }
 
+  /** Los últimos mantenimientos terminados. El último se puede volver a abrir. */
+  function dibujarPartes() {
+    const lista = partes().reverse().slice(0, 5);
+    $('#mant-partes-caja').hidden = !lista.length;
+    $('#mant-partes').replaceChildren(...lista.map((p, i) => {
+      const faltaron = p.faltaron || [];
+      const resumen = `${conDia(p.fecha)} · ${(p.hechos || []).length} de ${p.total || (p.hechos || []).length + faltaron.length} equipos`;
+      const reabrir = i === 0 ? el('button', { className: 'btn-sm shrink-0', attrs: { type: 'button', 'data-reabrir-parte': p.id, title: 'Volver a abrir este mantenimiento (los tildes vuelven)' } }, [el('i', { attrs: { 'data-lucide': 'refresh-cw' }, className: 'h-3.5 w-3.5' }), el('span', { text: 'Reabrir' })]) : null;
+      if (reabrir) reabrir.addEventListener('click', () => { if (store.borrar('mantenimiento', p.id)) toast('Se volvió a abrir el mantenimiento: los tildes volvieron.', 'ok'); });
+      return el('li', { className: 'px-3 py-2', attrs: { 'data-parte': p.id } }, [
+        el('div', { className: 'flex flex-wrap items-center justify-between gap-2' }, [
+          el('p', { className: 'flex flex-wrap items-center gap-2 text-sm' }, [
+            el('i', { attrs: { 'data-lucide': 'flag' }, className: 'h-3.5 w-3.5 text-emerald-400' }),
+            el('b', { className: 'text-slate-100', text: resumen }),
+            faltaron.length
+              ? el('span', { className: 'chip chip-observaciones', text: faltaron.length === 1 ? 'faltó 1' : `faltaron ${faltaron.length}` })
+              : el('span', { className: 'chip chip-operativo', text: 'completo' }),
+          ]),
+          reabrir,
+        ]),
+        !faltaron.length ? null : faltaron.length <= 6
+          ? el('p', { className: 'mt-0.5 text-xs text-amber-200/90', text: `Faltaron: ${nombresPorLugar(faltaron)}` })
+          : el('details', { className: 'mt-0.5 text-xs text-amber-200/90' }, [
+            el('summary', { className: 'cursor-pointer', text: `Ver los ${faltaron.length} equipos que faltaron` }),
+            el('p', { className: 'mt-0.5', text: nombresPorLugar(faltaron) }),
+          ]),
+        el('p', { className: 'mt-0.5 text-xs text-slate-400', text: `Se usó: ${(p.usadosTexto || []).length ? p.usadosTexto.join(' · ') : 'no se anotó nada'}` }),
+      ]);
+    }));
+    SoyaCore.icons.render($('#mant-partes'));
+  }
+
+  // ---------- Terminar mantenimiento ----------
+  function abrirTerminar() {
+    const c = curso();
+    if (!c.registros.length) return;
+    const porEquipo = porEquipoDe(c.registros);
+    const lugares = planta.lugares();
+    const todos = lugares.flatMap((l) => l.equipos);
+    const faltan = todos.filter((e) => !porEquipo.has(e.id));
+    $('#mant-terminar-hechos').textContent = `Se hicieron ${todos.length - faltan.length} de ${todos.length} equipos.`;
+    $('#mant-terminar-faltan-caja').hidden = !faltan.length;
+    $('#mant-terminar-faltan').replaceChildren(...lugares.map((l) => {
+      const de = l.equipos.filter((e) => !porEquipo.has(e.id));
+      return de.length ? el('li', null, [el('b', { className: 'text-slate-200', text: `${l.nombre}: ` }), el('span', { text: de.map((e) => e.nombre).join(', ') })]) : null;
+    }).filter(Boolean));
+    const usados = usadosDe(c.registros);
+    $('#mant-terminar-usados').textContent = usados.length ? usados.join(' · ') : 'Todavía no se anotó lo que se usó. Si se usó aceite, grasa o repuestos, anotalo antes en "Qué se usó".';
+    $('#mant-terminar-dialogo').showModal();
+    $('#mant-terminar-ok').focus();
+  }
+
+  function terminar() {
+    const c = curso();
+    const porEquipo = porEquipoDe(c.registros);
+    const todos = planta.lugares().flatMap((l) => l.equipos);
+    const hechos = todos.filter((e) => porEquipo.has(e.id)).map((e) => e.id);
+    const faltaron = todos.filter((e) => !porEquipo.has(e.id)).map((e) => e.id);
+    const parte = store.agregar('mantenimiento', {
+      fecha: ahora(), creado: Date.now(), parte: true, desde: c.registros.length ? c.registros[0].fecha : '',
+      lugar: '', equipoId: '', equipo: 'Mantenimiento terminado', tipo: '', tarea: 'Mantenimiento terminado',
+      rutina: false, general: false, usados: [], repuestos: '', estado: '', observaciones: '',
+      hechos, faltaron, total: todos.length, usadosTexto: usadosDe(c.registros),
+    });
+    $('#mant-terminar-dialogo').close();
+    if (!parte) return;
+    toast(`Mantenimiento terminado: ${hechos.length} de ${todos.length} equipos${faltaron.length ? ` (faltaron ${faltaron.length})` : ''}. Los tildes quedaron en cero para el próximo.`, 'ok', {
+      texto: 'Deshacer',
+      fn: () => store.borrar('mantenimiento', parte.id),
+    });
+  }
+
   function initSemana() {
-    $('#semana-anterior').addEventListener('click', () => { semana = turnos.sumarDias(semana, -7); dibujarSemana(); });
-    $('#semana-siguiente').addEventListener('click', () => { if (!esSemanaActual()) { semana = turnos.sumarDias(semana, 7); dibujarSemana(); } });
+    $('#mant-terminar').addEventListener('click', abrirTerminar);
+    $('#mant-terminar-ok').addEventListener('click', terminar);
+    $('#mant-terminar-cerrar').addEventListener('click', () => $('#mant-terminar-dialogo').close());
+    $('#mant-terminar-cancelar').addEventListener('click', () => $('#mant-terminar-dialogo').close());
     $('#semana-lugares').addEventListener('change', (ev) => {
       const caja = ev.target.closest('[data-tilde]');
       const eq = caja && planta.buscar(caja.dataset.tilde);
       if (!eq) return;
-      const regs = registrosDeSemana(semana).get(eq.id) || [];
+      const regs = porEquipoDe(curso().registros).get(eq.id) || [];
       focoPendiente = eq.id;
       if (caja.checked && !regs.length) tildar(eq);
       else if (!caja.checked && regs.length && !destildar(eq, regs)) caja.checked = true;
@@ -188,7 +299,7 @@
       const boton = ev.target.closest('[data-tildar-todos]');
       const lugar = boton && planta.lugar(boton.dataset.tildarTodos);
       if (!lugar) return;
-      const porEquipo = registrosDeSemana(semana);
+      const porEquipo = porEquipoDe(curso().registros);
       const nuevos = lugar.equipos.filter((e) => !porEquipo.has(e.id)).map(tildar).filter(Boolean);
       if (nuevos.length) {
         toast(`${lugar.nombre}: ${nuevos.length === 1 ? '1 equipo tildado' : `${nuevos.length} equipos tildados`}.`, 'ok', {
@@ -220,7 +331,7 @@
   let para = 'general';
   const AYUDA_PARA = {
     general: 'Lo que se usó en el mantenimiento, sin elegir equipo por equipo. No tilda ningún equipo: eso se hace arriba.',
-    equipo: 'Para algo puntual de un equipo (por ejemplo, un cambio de crapodinas). El equipo queda tildado en la semana.',
+    equipo: 'Para algo puntual de un equipo (por ejemplo, un cambio de crapodinas). El equipo queda tildado en el mantenimiento en curso.',
   };
   function ponerPara(modo) {
     para = modo === 'equipo' ? 'equipo' : 'general';
@@ -479,9 +590,9 @@
         columnas: COLUMNAS,
         onEditar: (r) => editor.editar(r),
         mensajeBorrado: (r) => (stock.usosDe(r).length ? 'Registro borrado. Lo que se usó volvió al stock.' : 'Registro borrado.'),
-        // Los tildes de la semana son muchos: se ven solo si se pide.
-        filtrar: (r) => !esTilde(r) || $('#mant-ver-tildes').checked,
-        vacio: () => ($('#mant-ver-tildes').checked ? 'Sin mantenimientos todavía.' : 'Sin mantenimientos con detalle todavía. Para ver también los tildes, marcá "Mostrar también los tildes de la semana".'),
+        // Los tildes son muchos: se ven solo si se pide. Los partes (terminados) se ven arriba.
+        filtrar: (r) => !esParte(r) && (!esTilde(r) || $('#mant-ver-tildes').checked),
+        vacio: () => ($('#mant-ver-tildes').checked ? 'Sin mantenimientos todavía.' : 'Sin mantenimientos con detalle todavía. Para ver también los tildes, marcá "Mostrar también los tildes".'),
       });
       $('#mant-ver-tildes').addEventListener('change', () => tabla.dibujar());
       editor = editorFormulario($('#form-mantenimiento'), {
@@ -553,7 +664,7 @@
       dibujarSemana();
     },
     refresh() {
-      // Al entrar se vuelve a la semana actual si cambió (por ejemplo, pasó la medianoche del domingo).
+      // Al entrar se redibuja (por ejemplo, el aviso de "no se terminó" depende del día).
       dibujarSemana();
     },
     /** Prepara "Qué se usó" para un equipo (lo usa el tablero de Estado de Equipos). */
@@ -571,6 +682,8 @@
     estadoDe,
     esTilde,
     esGeneral,
+    esParte,
+    curso,
     quedoTexto,
     textoRepuestos,
     lunesDe,
