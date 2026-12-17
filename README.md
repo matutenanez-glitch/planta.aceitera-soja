@@ -55,6 +55,7 @@ Para conectarlo la primera vez: en Vercel, **Add New… → Project**, importar 
 app/                     ← la aplicación (esto es lo que se instala en la planta)
   index.html             estructura de la página (sin estilos ni lógica adentro)
   css/styles.css         estilos GENERADOS (no editar a mano)
+  fonts/                 la letra (IBM Plex Sans, licencia SIL OFL): va adentro, sin internet
   js/config.js           ← datos de la planta: equipos, turnos, versión
   js/tema.js             modo día / noche (se carga antes de dibujar, para que no parpadee)
   js/icons.js            íconos (Lucide) incluidos localmente
@@ -212,9 +213,13 @@ Piezas y repuestos para prensas, cajas reductoras, extrusores y bombas, **aceite
 
 ## Resumen
 
-- **Por mes:** totales con la variación contra el mes anterior, gráficos por día (soja, aceite y expeller) y la tabla día por día.
-- **Por día:** turnos (con su operador), camiones, secadora y mantenimientos de ese día.
-- Al tocar un día, en la tabla o en un gráfico, se abre su detalle.
+- **Por mes:**
+  - una frase con lo principal ("En lo que va de diciembre entraron … de soja en … camiones y se produjeron … de aceite y … de expeller");
+  - los **totales** en lista, con la variación contra el mes anterior (si el mes está en curso, contra los mismos días del anterior: del 1 al 17 contra el 1 al 17);
+  - el **calendario del mes**: cada día con la soja y el aceite; el color del fondo es más fuerte cuanta más soja entró y la barra naranja es el aceite producido;
+  - los gráficos por día (soja, aceite y expeller) y la tabla con los números de cada día (plegada).
+- **Por día:** una frase con lo que pasó, los totales, los **3 turnos** uno al lado del otro (operador, aceite, expeller, o "Falta cargar"), los **camiones en orden de hora** (los que entran y los que salen) y los mantenimientos.
+- Al tocar un día, en el calendario, en un gráfico o en la tabla, se abre su detalle.
 
 ## Copia en la nube (cuenta del dueño)
 
@@ -285,6 +290,11 @@ npm run test:archivo # prueba el cálculo del circuito de tanques (archivado)
 
 ## Historial
 
+- **2.30.0**: interfaz más limpia para presentar:
+  - **Resumen** rediseñado (ver arriba): por mes, frase + totales en lista + **calendario del mes** + gráficos más anchos; por día, frase + turnos + camiones en orden de hora. La variación del mes en curso compara contra los mismos días del mes anterior (antes comparaba unos pocos días contra el mes entero y siempre daba "menos").
+  - **Letra IBM Plex Sans** incluida en la app (antes dependía de la que tuviera la PC); en el archivo único va adentro del HTML.
+  - Etiquetas, menú y títulos en minúscula normal (sin MAYÚSCULAS espaciadas), fondo liso, encabezados de tabla más suaves; los litros se escriben "L".
+  - Al cambiar de pantalla, la nueva empieza arriba de todo.
 - **2.29.1**:
   - **No descarga:** en "Dónde descarga" hay una tercera opción para los camiones con otra carga o que no se vacían en la planta (con otra carga se elige sola). No suman al silo ni a la soja ingresada. El destino del escalón pasa por Silo 1 → Secadora → No descarga.
   - **Pantallas angostas** (el panel de Claude, una tablet, un celular): debajo de 1024 px el menú se esconde y se abre con el botón **Menú**; el encabezado se achica (los botones quedan con su ícono) y nada se sale de su recuadro. En el celular, los escalones de cada camión se corren de costado.

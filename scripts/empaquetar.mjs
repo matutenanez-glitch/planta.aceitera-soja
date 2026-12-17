@@ -44,7 +44,10 @@ let html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
 const version = (/version:\s*'([^']+)'/.exec(fs.readFileSync(path.join(APP, 'js', 'config.js'), 'utf8')) || [])[1] || 'sin-version';
 
 // Estilos
-const css = fs.readFileSync(path.join(APP, 'css', 'styles.css'), 'utf8');
+// La letra (app/fonts/*.woff2) va adentro del CSS, así el archivo único no necesita nada al lado.
+const css = fs.readFileSync(path.join(APP, 'css', 'styles.css'), 'utf8')
+  .replace(/url\(["']?\.\.\/fonts\/([\w.-]+\.woff2)["']?\)/g, (_, archivo) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(APP, 'fonts', archivo)).toString('base64')})`);
+if (/url\(["']?\.\.\/fonts\//.test(css)) throw new Error('Quedó una letra sin meter adentro del CSS');
 const enlaceCss = '<link rel="stylesheet" href="css/styles.css">';
 if (!html.includes(enlaceCss)) throw new Error('No encontré el <link> de css/styles.css en index.html');
 html = html.replace(enlaceCss, () => `<style>${css}</style>`);
@@ -98,6 +101,8 @@ const cspAntes = /script-src 'self'; style-src 'self';/;
 if (!cspAntes.test(html)) throw new Error('La CSP de index.html no tiene el formato esperado');
 const huellasJs = [...enCabeza, ...scripts].map((s) => huella(`/* ${s.src} */\n${s.codigo}`)).join(' ');
 html = html.replace(cspAntes, () => `script-src ${huellasJs}; style-src ${huella(css)};`);
+if (!html.includes("font-src 'self'")) throw new Error('La CSP de index.html no tiene font-src \'self\'');
+html = html.replace("font-src 'self'", 'font-src data:');
 
 fs.mkdirSync(DIST, { recursive: true });
 const salida = path.join(DIST, `gestion-aceitera-v${version}${esPrueba ? '-prueba' : ''}.html`);

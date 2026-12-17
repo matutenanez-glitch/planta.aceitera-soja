@@ -134,7 +134,7 @@
   const COLORES = ['border-l-sky-400', 'border-l-emerald-400', 'border-l-violet-400', 'border-l-amber-400', 'border-l-rose-400'];
   const borradores = new Set(); // fichas con un viaje nuevo todavía sin guardar
   const COLS = 'grid grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem_7rem] items-center gap-2';
-  const patenteChip = (c) => (c.patente ? el('span', { className: 'rounded border border-slate-600 px-1.5 text-[10px] font-bold tracking-wider text-slate-300 uppercase', text: c.patente }) : null);
+  const patenteChip = (c) => (c.patente ? el('span', { className: 'rounded border border-slate-600 px-1.5 text-[11px] font-semibold tracking-wide text-slate-300 uppercase', text: c.patente }) : null);
   const kgTexto = (v) => el('span', { className: 'tabular-nums whitespace-nowrap text-slate-200', text: fmt.kg(v) });
   const campo = (clave, etiqueta, extra) => el('input', {
     className: 'field px-2 py-1.5 text-sm tabular-nums',
@@ -303,7 +303,7 @@
       ]),
       // En un celular los escalones se corren de costado (no entran las 5 columnas).
       el('div', { className: 'overflow-x-auto' }, [el('div', { className: 'min-w-[30rem]' }, [
-        el('div', { className: `${COLS} px-3 pt-2 text-[10px] font-bold tracking-wider text-slate-500 uppercase` }, [
+        el('div', { className: `${COLS} px-3 pt-2 text-xs font-medium text-slate-500` }, [
           el('span', { text: 'Viaje' }), el('span', { text: 'Bruto (kg)' }), el('span', { text: 'Tara (kg)' }), el('span', { text: 'Hum. %' }), el('span', { className: 'text-right', text: 'Neto' }),
         ]),
         el('div', { className: 'divide-y divide-slate-800/70' }, filas),

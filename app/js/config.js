@@ -7,7 +7,7 @@
   'use strict';
 
   SoyaCore.config = Object.freeze({
-    version: '2.29.1',
+    version: '2.30.0',
     locale: 'es-AR',
 
     /** Cuántas filas muestran las tablas de "últimos registros". */
@@ -17,17 +17,17 @@
     diasAvisoBackup: 7,
 
     vistas: {
-      inicio:        { titulo: 'Inicio · Resumen de hoy',           icono: 'house' },
-      recepcion:     { titulo: 'Recepción de Camiones',             icono: 'truck' },
-      silo:          { titulo: 'Silo 1 · Soja de los camiones',      icono: 'cylinder' },
-      despacho:      { titulo: 'Despacho de Expeller',              icono: 'package-open' },
-      secadora:      { titulo: 'Secadora y Tomas de Laboratorio',   icono: 'thermometer-sun' },
-      produccion:    { titulo: 'Producción Operativa (Extracción)', icono: 'factory' },
+      inicio:        { titulo: 'Hoy en la planta',           icono: 'house' },
+      recepcion:     { titulo: 'Recepción de camiones',             icono: 'truck' },
+      silo:          { titulo: 'Silo 1: soja de los camiones',      icono: 'cylinder' },
+      despacho:      { titulo: 'Despacho de expeller',              icono: 'package-open' },
+      secadora:      { titulo: 'Secadora y tomas de laboratorio',   icono: 'thermometer-sun' },
+      produccion:    { titulo: 'Producción por turno (extracción)', icono: 'factory' },
       aceite:        { titulo: 'Aceite por día y turno',            icono: 'droplet' },
-      despachoAceite:{ titulo: 'Retiro de Aceite',                  icono: 'fuel' },
-      equipos:       { titulo: 'Estado de Equipos',                 icono: 'gauge' },
+      despachoAceite:{ titulo: 'Retiro de aceite',                  icono: 'fuel' },
+      equipos:       { titulo: 'Estado de equipos',                 icono: 'gauge' },
       mantenimiento: { titulo: 'Mantenimientos',                    icono: 'wrench' },
-      stock:         { titulo: 'Stock de Repuestos',                icono: 'package' },
+      stock:         { titulo: 'Stock de repuestos',                icono: 'package' },
       resumen:       { titulo: 'Resumen por día y por mes',         icono: 'chart-column' },
     },
 

@@ -129,7 +129,7 @@
   // ---------- Período ----------
   function kpi(titulo, valor, sub, alerta) {
     return el('div', { className: 'glass-panel rounded-xl p-5' + (alerta ? ' ring-1 ring-amber-400/40' : '') }, [
-      el('p', { className: 'text-[11px] font-bold tracking-wide uppercase ' + (alerta ? 'text-amber-300' : 'text-slate-400'), text: titulo }),
+      el('p', { className: 'text-xs font-medium ' + (alerta ? 'text-amber-300' : 'text-slate-400'), text: titulo }),
       el('p', { className: 'mt-1 text-2xl font-black ' + (alerta ? 'text-amber-200' : 'text-white'), text: valor }),
       el('p', { className: 'mt-1 text-[11px] text-slate-500', text: sub }),
     ]);

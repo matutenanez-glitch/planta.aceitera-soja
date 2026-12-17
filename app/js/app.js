@@ -13,6 +13,8 @@
   // ---------- Navegación ----------
   function mostrar(vista, { foco } = {}) {
     if (!config.vistas[vista]) return;
+    // Otra pantalla empieza arriba de todo (antes quedaba bajada si la anterior lo estaba).
+    if (vista !== vistaActual) $('main').scrollTop = 0;
     vistaActual = vista;
 
     $$('.view').forEach((s) => { s.hidden = s.id !== 'view-' + vista; });

@@ -50,7 +50,7 @@
         ]),
       ]),
       est.entradas.length ? el('div', { className: 'mt-5' }, [
-        el('p', { className: 'mb-1.5 text-[11px] font-bold tracking-wider text-slate-500 uppercase', text: 'Últimas descargas en el silo' }),
+        el('p', { className: 'mb-1.5 text-xs font-medium text-slate-500', text: 'Últimas descargas en el silo' }),
         el('ul', { className: 'divide-y divide-slate-800 rounded-xl border border-slate-800' }, est.entradas.slice(0, 4).map((c) => el('li', { className: 'flex items-center justify-between gap-3 px-3 py-1.5 text-xs' }, [
           el('span', { className: 'min-w-0 truncate text-slate-300', text: `${s.momentoDe(c).slice(11, 16)} · ${c.empresa || '-'}` }),
           el('b', { className: 'shrink-0 text-brand-300 tabular-nums', text: fmt.kg(c.neto) }),

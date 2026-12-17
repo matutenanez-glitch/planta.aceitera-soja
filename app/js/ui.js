@@ -31,7 +31,7 @@
     entero: (n) => nf0.format(Number(n) || 0),
     decimal1: (n) => nf1.format(Number(n) || 0),
     kg: (n) => nf0.format(Number(n) || 0) + ' kg',
-    litros: (n) => nf0.format(Number(n) || 0) + ' Lts',
+    litros: (n) => nf0.format(Number(n) || 0) + ' L',
     toneladas: (kg) => nf1.format((Number(kg) || 0) / 1000) + ' tn',
     porcentaje: (n) => (n == null || n === '' || isNaN(n) ? '-' : nf1.format(Number(n)) + '%'),
   };
