@@ -1063,99 +1063,75 @@
                     </div>
                 </div>
 
-                <!-- Por mes (2.30: calendario del mes + totales en lista, en vez de recuadros) -->
+                <!-- Por mes (2.30.1: qué entró, qué se produjo y qué salió; gráficos y tabla día por día) -->
                 <div id="res-mes" role="tabpanel" aria-labelledby="res-tab-mes">
-                    <header class="mb-6">
+                    <header class="mb-5">
                         <h3 class="flex flex-wrap items-center gap-3 text-2xl font-semibold text-white"><span id="res-mes-titulo"></span><span id="res-mes-curso" class="chip chip-sin" hidden>Mes en curso</span></h3>
-                        <p id="res-mes-frase" class="mt-1.5 max-w-3xl text-[15px] leading-relaxed text-slate-400"></p>
+                        <p id="res-mes-periodo" class="mt-1 text-sm text-slate-400"></p>
                     </header>
-                    <div class="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
-                        <section aria-labelledby="res-mes-totales-titulo" class="glass-panel rounded-2xl px-6 py-5 xl:order-2">
-                            <h4 id="res-mes-totales-titulo" class="text-sm font-semibold text-slate-200">Totales del mes</h4>
-                            <dl id="res-mes-kpis" class="lista-totales"></dl>
-                        </section>
-                        <section aria-labelledby="res-cal-titulo" class="glass-panel flex min-w-0 flex-col rounded-2xl p-6 xl:order-1">
-                            <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                                <h4 id="res-cal-titulo" class="text-sm font-semibold text-slate-200">Día por día</h4>
-                                <p class="text-xs text-slate-500">Tocá un día para ver qué pasó.</p>
-                            </div>
-                            <div id="res-calendario" class="calendario"></div>
-                            <div class="mt-auto flex flex-wrap items-center gap-x-6 gap-y-2 pt-4 text-xs text-slate-400">
-                                <span class="flex items-center gap-2">Soja ingresada
-                                    <span class="flex gap-0.5" aria-hidden="true"><span class="cal-muestra cal-n1"></span><span class="cal-muestra cal-n2"></span><span class="cal-muestra cal-n3"></span><span class="cal-muestra cal-n4"></span><span class="cal-muestra cal-n5"></span></span>
-                                    <span class="text-slate-500">(color más fuerte, más soja)</span>
-                                </span>
-                                <span class="flex items-center gap-2"><span class="inline-block h-[3px] w-5 rounded-full bg-brand-500" aria-hidden="true"></span>Aceite producido</span>
-                            </div>
-                        </section>
-                    </div>
+                    <section id="res-mes-kpis" aria-label="Totales del mes" class="flujo glass-panel mb-6 rounded-2xl"></section>
                     <div class="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
                         <div class="glass-panel min-w-0 rounded-2xl p-6">
-                            <h4 class="mb-4 text-sm font-semibold text-slate-200">Soja ingresada por día <span class="font-normal text-slate-500">(kg)</span></h4>
+                            <h4 class="mb-4 text-sm font-semibold text-slate-200">Soja que entró, por día <span class="font-normal text-slate-500">(kg)</span></h4>
                             <div id="res-graf-soja"></div>
                         </div>
                         <div class="glass-panel min-w-0 rounded-2xl p-6">
-                            <h4 class="mb-4 text-sm font-semibold text-slate-200">Aceite producido por día <span class="font-normal text-slate-500">(litros)</span></h4>
+                            <h4 class="mb-4 text-sm font-semibold text-slate-200">Aceite producido, por día <span class="font-normal text-slate-500">(litros)</span></h4>
                             <div id="res-graf-aceite"></div>
                         </div>
-                        <div class="glass-panel min-w-0 rounded-2xl p-6 xl:col-span-2">
-                            <h4 class="mb-4 text-sm font-semibold text-slate-200">Expeller producido y despachado por día <span class="font-normal text-slate-500">(kg)</span></h4>
-                            <div id="res-graf-expeller"></div>
-                        </div>
                     </div>
-                    <details id="res-tabla" class="tabla-plegable glass-panel rounded-2xl">
-                        <summary class="flex cursor-pointer items-center justify-between gap-3 px-6 py-4 text-sm font-semibold text-slate-200">
-                            <span>Tabla con los números de cada día</span>
-                            <span class="text-xs font-normal text-slate-500" data-abierta="Ocultar" data-cerrada="Mostrar"></span>
-                        </summary>
-                        <div class="overflow-x-auto px-6 pb-6">
+                    <section aria-labelledby="res-tabla-titulo" class="glass-panel rounded-2xl p-6">
+                        <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                            <h4 id="res-tabla-titulo" class="text-sm font-semibold text-slate-200">Día por día</h4>
+                            <p class="text-xs text-slate-500">Tocá un día para ver el detalle.</p>
+                        </div>
+                        <div class="overflow-x-auto">
                             <table class="data-table">
                                 <thead>
                                     <tr>
                                         <th scope="col">Día</th>
-                                        <th scope="col" class="num">Soja (kg)</th>
-                                        <th scope="col" class="num">Aceite prod. (L)</th>
-                                        <th scope="col" class="num">Aceite retirado (kg)</th>
-                                        <th scope="col" class="num">Expeller prod. (kg)</th>
-                                        <th scope="col" class="num">Expeller desp. (kg)</th>
-                                        <th scope="col" class="num">Hum. ingreso</th>
+                                        <th scope="col" class="num">Soja que entró</th>
+                                        <th scope="col" class="num">Aceite producido</th>
+                                        <th scope="col" class="num">Expeller producido</th>
+                                        <th scope="col" class="num">Expeller que salió</th>
+                                        <th scope="col" class="num">Aceite que salió</th>
+                                        <th scope="col" class="num">Humedad</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tbody-resumen"></tbody>
+                                <tfoot id="res-mes-total"></tfoot>
                             </table>
                         </div>
-                    </details>
+                    </section>
                 </div>
 
-                <!-- Por día (2.30: totales en lista, turnos en fila y camiones en línea de tiempo) -->
+                <!-- Por día (2.30.1: lo mismo que el mes, y una tabla por cosa) -->
                 <div id="res-dia" role="tabpanel" aria-labelledby="res-tab-dia" hidden>
-                    <header class="mb-6">
+                    <header class="mb-5">
                         <h3 id="res-dia-titulo" class="text-2xl font-semibold text-white"></h3>
-                        <p id="res-dia-frase" class="mt-1.5 max-w-3xl text-[15px] leading-relaxed text-slate-400"></p>
                     </header>
-                    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
-                        <section aria-labelledby="res-dia-totales-titulo" class="glass-panel self-start rounded-2xl px-6 py-5 xl:order-2">
-                            <h4 id="res-dia-totales-titulo" class="text-sm font-semibold text-slate-200">Totales del día</h4>
-                            <dl id="res-dia-kpis" class="lista-totales"></dl>
+                    <section id="res-dia-kpis" aria-label="Totales del día" class="flujo glass-panel mb-6 rounded-2xl"></section>
+                    <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+                        <section aria-labelledby="res-dia-entraron-titulo" class="glass-panel min-w-0 rounded-2xl p-6">
+                            <h4 id="res-dia-entraron-titulo" class="mb-3 text-sm font-semibold text-slate-200">Camiones que entraron</h4>
+                            <div class="overflow-x-auto"><table class="data-table"><thead><tr><th scope="col">Hora</th><th scope="col">Empresa</th><th scope="col">Carga</th><th scope="col" class="num">Kilos</th><th scope="col" class="num">Humedad</th></tr></thead><tbody id="res-dia-entraron"></tbody></table></div>
                         </section>
-                        <div class="min-w-0 space-y-6 xl:order-1">
-                            <section aria-labelledby="res-dia-turnos-titulo" class="glass-panel rounded-2xl p-6">
-                                <h4 id="res-dia-turnos-titulo" class="mb-4 text-sm font-semibold text-slate-200">Turnos</h4>
-                                <div id="res-dia-turnos" class="grid grid-cols-1 gap-3 sm:grid-cols-3"></div>
-                            </section>
-                            <section aria-labelledby="res-dia-camiones-titulo" class="glass-panel rounded-2xl p-6">
-                                <h4 id="res-dia-camiones-titulo" class="mb-4 text-sm font-semibold text-slate-200">Camiones, en el orden en que pasaron</h4>
-                                <ol id="res-dia-camiones" class="linea-tiempo"></ol>
-                            </section>
-                            <section aria-labelledby="res-dia-mant-titulo" class="glass-panel rounded-2xl p-6">
-                                <h4 id="res-dia-mant-titulo" class="mb-3 text-sm font-semibold text-slate-200">Mantenimiento</h4>
-                                <div class="overflow-x-auto"><table class="data-table"><thead><tr><th scope="col">Hora</th><th scope="col">Equipo</th><th scope="col">Tarea</th><th scope="col">Quedó</th></tr></thead><tbody id="res-dia-mant"></tbody></table></div>
-                            </section>
-                            <section aria-labelledby="res-dia-sec-titulo" class="glass-panel rounded-2xl p-6">
-                                <h4 id="res-dia-sec-titulo" class="mb-3 text-sm font-semibold text-slate-200">Secadora</h4>
-                                <div class="overflow-x-auto"><table class="data-table"><thead><tr><th scope="col">Hora</th><th scope="col" class="num">H. caliente</th><th scope="col" class="num">H. frío</th></tr></thead><tbody id="res-dia-secadora"></tbody></table></div>
-                            </section>
-                        </div>
+                        <section aria-labelledby="res-dia-turnos-titulo" class="glass-panel min-w-0 rounded-2xl p-6">
+                            <h4 id="res-dia-turnos-titulo" class="mb-3 text-sm font-semibold text-slate-200">Producción por turno</h4>
+                            <div class="overflow-x-auto"><table class="data-table"><thead><tr><th scope="col">Turno</th><th scope="col">Operador</th><th scope="col" class="num">Aceite</th><th scope="col" class="num">Expeller</th></tr></thead><tbody id="res-dia-turnos"></tbody></table></div>
+                        </section>
+                        <section aria-labelledby="res-dia-salieron-titulo" class="glass-panel min-w-0 rounded-2xl p-6">
+                            <h4 id="res-dia-salieron-titulo" class="mb-3 text-sm font-semibold text-slate-200">Camiones que salieron</h4>
+                            <div class="overflow-x-auto"><table class="data-table"><thead><tr><th scope="col">Hora</th><th scope="col">Llevó</th><th scope="col">Empresa</th><th scope="col" class="num">Kilos</th></tr></thead><tbody id="res-dia-salieron"></tbody></table></div>
+                        </section>
+                        <section aria-labelledby="res-dia-mant-titulo" class="glass-panel min-w-0 rounded-2xl p-6">
+                            <h4 id="res-dia-mant-titulo" class="mb-3 text-sm font-semibold text-slate-200">Mantenimiento</h4>
+                            <div class="overflow-x-auto"><table class="data-table"><thead><tr><th scope="col">Hora</th><th scope="col">Equipo</th><th scope="col">Tarea</th><th scope="col">Quedó</th></tr></thead><tbody id="res-dia-mant"></tbody></table></div>
+                        </section>
+                        <section aria-labelledby="res-dia-sec-titulo" class="glass-panel min-w-0 rounded-2xl p-6">
+                            <h4 id="res-dia-sec-titulo" class="mb-3 text-sm font-semibold text-slate-200">Secadora</h4>
+                            <div class="overflow-x-auto"><table class="data-table"><thead><tr><th scope="col">Hora</th><th scope="col" class="num">H. caliente</th><th scope="col" class="num">H. frío</th></tr></thead><tbody id="res-dia-secadora"></tbody></table></div>
+                        </section>
                     </div>
                 </div>
             </section>

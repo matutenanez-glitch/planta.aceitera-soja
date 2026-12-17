@@ -1,9 +1,9 @@
-"""v2.30: Resumen rediseñado (frase, totales en lista, calendario del mes, turnos y camiones del día) y la letra.
+"""v2.30.1: Resumen simple (qué entró, qué se produjo, qué salió) y la letra.
 
-- Por mes: la frase de arriba, los totales con la variación contra los mismos días del mes
-  anterior (si el mes está en curso), el calendario (un recuadro por día, tocándolo se abre
-  el día) y la tabla plegada.
-- Por día: la frase, los 3 turnos y los camiones en orden de hora.
+- Por mes: los días que cuenta, las tres columnas (con la variación en palabras contra los
+  mismos días del mes anterior, si el mes está en curso), dos gráficos y la tabla día por
+  día con el total (tocando un día se abre).
+- Por día: las mismas tres columnas y una tabla por cosa (entraron, turnos, salieron).
 - La letra IBM Plex Sans se carga en la app, en el archivo único (con la CSP del archivo) y
   los litros se escriben "L".
 """
@@ -38,7 +38,6 @@ FUENTE = """async () => { await document.fonts.ready; await new Promise(r => set
   const caras = [...document.fonts].filter(f => f.family.replace(/"/g, '') === 'IBM Plex Sans');
   return { cargadas: caras.filter(f => f.status === 'loaded').length, error: caras.filter(f => f.status === 'error').length,
            usada: getComputedStyle(document.body).fontFamily }; }"""
-texto = lambda page, sel: page.evaluate(f"document.querySelector('{sel}').innerText.replace(/\\u00a0/g, ' ')")
 
 
 async def main():
@@ -52,51 +51,41 @@ async def main():
         # (cambiar solo el #… no recarga la página: por eso el reload)
         await page.evaluate("location.hash = '#resumen'"); await page.reload(); await esperar_listo(page); await page.wait_for_timeout(300)
 
-        # ---------- Por mes (en curso) ----------
+        # ---------- Por mes (en curso): qué entró, qué se produjo, qué salió ----------
         check("abre en el mes actual, marcado 'Mes en curso'", await page.inner_text('#res-mes-titulo') == 'Diciembre 2026' and await page.is_visible('#res-mes-curso'))
-        frase = await texto(page, '#res-mes-frase')
-        check("la frase cuenta lo principal del mes", frase == 'En lo que va de diciembre entraron 60,0 tn de soja en 2 camiones y se produjeron 3.050 L de aceite y 12,0 tn de expeller.', frase)
-        kpis = await texto(page, '#res-mes-kpis')
-        check("compara contra los mismos días del mes anterior", 'Variación contra el 1 al 17 de noviembre' in kpis, kpis[:80])
-        check("soja: el doble que del 1 al 17 de noviembre (el camión del 20 no cuenta)", '60,0 tn' in kpis and '+100 %' in kpis, kpis.replace('\n', ' | ')[:200])
-        check("6 totales en lista y ningún 'null'", await page.locator('#res-mes-kpis > div').count() == 6 and 'null' not in await page.inner_text('#res-mes'))
-        check("la variación explica contra qué compara", await page.get_attribute('#res-mes-kpis .variacion.sube', 'title') == '100 % más que el 1 al 17 de noviembre')
+        check("dice qué días cuenta", await page.inner_text('#res-mes-periodo') == 'Del 1 al 17 de diciembre (hasta hoy).')
+        cols = await page.eval_on_selector_all('#res-mes-kpis .flujo-col', 'els => els.map(e => e.innerText.replace(/\\n+/g, " | "))')
+        check("tres columnas en el orden de la soja: entró, se produjo, salió", len(cols) == 3 and cols[0].startswith('Entró a la planta') and cols[1].startswith('Se produjo') and cols[2].startswith('Salió de la planta'), str(cols))
+        check("entró: soja con camiones, humedad y la variación en palabras", cols and all(x in cols[0] for x in ['60,0 tn de soja', 'En 2 camiones', 'Humedad promedio: 14,0%', '100 % más que del 1 al 17 de noviembre']), cols[0] if cols else '')
+        check("se produjo: aceite (con tanques) y expeller", len(cols) > 1 and all(x in cols[1] for x in ['3.050 L de aceite', '2 tanques', '12,0 tn de expeller']), cols[1] if len(cols) > 1 else '')
+        check("salió: expeller y aceite, con sus camiones", len(cols) > 2 and all(x in cols[2] for x in ['28,0 tn de expeller', 'En 1 camión', '0 kg de aceite', 'No salieron camiones con aceite']), cols[2] if len(cols) > 2 else '')
+        check("dos gráficos (soja y aceite) y nada de 'null'", await page.locator('#res-mes svg[role=img]').count() == 2 and 'null' not in await page.inner_text('#res-mes'))
+        filas = await page.eval_on_selector_all('#tbody-resumen tr', 'els => els.map(e => [...e.children].map(c => c.innerText))')
+        check("tabla día por día a la vista, el más reciente arriba, con la unidad en cada número", await page.is_visible('#tbody-resumen') and filas == [['Jueves 10', '15,0 tn', '-', '-', '-', '-', '-'], ['Jueves 3', '45,0 tn', '3.050 L', '12,0 tn', '28,0 tn', '-', '14,0%']], str(filas))
+        total = await page.eval_on_selector_all('#res-mes-total tr', 'els => els.map(e => [...e.children].map(c => c.innerText))')
+        check("con el total del mes al pie", total == [['Total del mes', '60,0 tn', '3.050 L', '12,0 tn', '28,0 tn', '-', '14,0%']], str(total))
 
-        # Calendario
-        celdas = await page.locator('#res-calendario .cal-dia').count()
-        botones = await page.locator('#res-calendario button.cal-dia').count()
-        check("calendario: un recuadro por día (31) y se pueden tocar los que ya pasaron (17)", celdas == 31 and botones == 17, f'{celdas} / {botones}')
-        corrimiento = await page.evaluate("[...document.querySelector('#res-calendario').children].findIndex(e => e.classList.contains('cal-dia')) - 7")
-        check("la semana empieza el lunes (el 1 de diciembre de 2026 es martes)", corrimiento == 1, str(corrimiento))
-        d3 = await page.get_attribute('#res-calendario [data-dia="2026-12-03"]', 'class'); d10 = await page.get_attribute('#res-calendario [data-dia="2026-12-10"]', 'class')
-        check("el fondo depende de la soja del día (más soja, más claro)", 'cal-n5' in d3 and 'cal-n2' in d10, f'{d3} | {d10}')
-        check("el día con aceite tiene su barra, y hoy está marcado", await page.locator('#res-calendario [data-dia="2026-12-03"] .barra').count() == 1 and await page.locator('#res-calendario [data-dia="2026-12-10"] .barra').count() == 0 and 'cal-hoy' in await page.get_attribute('#res-calendario [data-dia="2026-12-17"]', 'class'))
-        etiqueta = await page.get_attribute('#res-calendario [data-dia="2026-12-03"]', 'aria-label')
-        check("cada día se lee entero con lector de pantalla", etiqueta == 'Jueves 3 de diciembre de 2026: 45.000 kg de soja, 3.050 L de aceite', etiqueta)
-        check("la tabla queda plegada", not await page.is_visible('#tbody-resumen') and await page.locator('#tbody-resumen tr').count() == 2)
-        await page.click('#res-tabla summary'); await page.wait_for_timeout(150)
-        check("al abrirla muestra los días con movimiento", await page.is_visible('#tbody-resumen') and 'Jueves 3 de diciembre' in await page.inner_text('#tbody-resumen'))
-
-        # ---------- Tocar un día del calendario ----------
-        await page.click('#res-calendario [data-dia="2026-12-03"]'); await page.wait_for_timeout(300)
+        # ---------- Tocar un día de la tabla ----------
+        await page.click('#tbody-resumen button:has-text("Jueves 3")'); await page.wait_for_timeout(300)
         check("tocando el día se abre su resumen", await page.is_visible('#res-dia') and await page.inner_text('#res-dia-titulo') == 'Jueves 3 de diciembre de 2026')
-        frase = await texto(page, '#res-dia-frase')
-        check("la frase del día", frase == 'Entró 1 camión de soja con 45,0 tn (14,0% de humedad promedio) y se produjeron 3.050 L de aceite y 12,0 tn de expeller. Salió 1 camión con expeller.', frase)
-        turnos = await page.inner_text('#res-dia-turnos')
-        check("los 3 turnos, con el cargado y los que faltan", await page.locator('#res-dia-turnos .turno-resumen').count() == 3 and 'Ana Gómez' in turnos and '3.050 L' in turnos and turnos.count('Falta cargar') == 2, turnos.replace('\n', ' | '))
-        items = await page.eval_on_selector_all('#res-dia-camiones > li', 'els => els.map(e => e.innerText.replace(/\\n/g, " "))')
-        check("los camiones en orden de hora (entra la soja, sale el expeller)", len(items) == 2 and items[0].startswith('07:40') and 'Ingreso de soja' in items[0] and '45.000 kg' in items[0] and items[1].startswith('16:30') and 'Despacho de expeller' in items[1], str(items))
-        check("totales del día en lista", await page.locator('#res-dia-kpis > div').count() == 6 and '45.000 kg' in await page.inner_text('#res-dia-kpis'))
+        cols = await page.eval_on_selector_all('#res-dia-kpis .flujo-col', 'els => els.map(e => e.innerText.replace(/\\n+/g, " | "))')
+        check("el día tiene las mismas tres columnas (en kg)", len(cols) == 3 and '45.000 kg de soja' in cols[0] and '3.050 L de aceite' in cols[1] and '28.000 kg de expeller' in cols[2], str(cols))
+        tabla = lambda sel: page.eval_on_selector_all(sel + ' tr', 'els => els.map(e => [...e.children].map(c => c.innerText))')
+        entraron = await tabla('#res-dia-entraron')
+        check("camiones que entraron", entraron == [['07:40', 'Empresa 3', 'Soja', '45.000 kg', '14,0%']], str(entraron))
+        turnos = await tabla('#res-dia-turnos')
+        check("producción por turno, con los que faltan cargar", len(turnos) == 3 and turnos[0] == ['Turno 1 (00 a 08 h)', 'Ana Gómez', '3.050 L', '12.000 kg'] and turnos[1][1] == 'Falta cargar' and turnos[2][1] == 'Falta cargar', str(turnos))
+        salieron = await tabla('#res-dia-salieron')
+        check("camiones que salieron", salieron == [['16:30', 'Expeller', 'Tambo Sur', '28.000 kg']], str(salieron))
 
         # Un día sin nada
         await page.click('[data-mover-dia="1"]'); await page.wait_for_timeout(200)
-        check("un día sin movimientos lo dice", await texto(page, '#res-dia-frase') == 'No hay movimientos cargados este día.' and 'No hubo camiones este día.' in await page.inner_text('#res-dia-camiones'))
+        check("un día sin camiones lo dice", 'No entraron camiones este día.' in await page.inner_text('#res-dia-entraron') and 'No salieron camiones este día.' in await page.inner_text('#res-dia-salieron'))
 
         # ---------- Un mes que ya terminó ----------
         await page.click('#res-tab-mes'); await page.click('[data-mover-mes="-1"]'); await page.wait_for_timeout(300)
-        frase = await texto(page, '#res-mes-frase')
-        check("noviembre: sin 'Mes en curso' y la frase en pasado", await page.inner_text('#res-mes-titulo') == 'Noviembre 2026' and not await page.is_visible('#res-mes-curso') and frase == 'En noviembre entraron 80,0 tn de soja en 2 camiones y no hay producción cargada.', frase)
-        check("noviembre: los 30 días se pueden tocar", await page.locator('#res-calendario button.cal-dia').count() == 30)
+        texto_mes = await page.inner_text('#res-mes-kpis')
+        check("noviembre: sin 'Mes en curso', el mes entero y sin producción", await page.inner_text('#res-mes-titulo') == 'Noviembre 2026' and not await page.is_visible('#res-mes-curso') and await page.inner_text('#res-mes-periodo') == 'Del 1 al 30 de noviembre.' and '80,0 tn' in texto_mes and 'No hay turnos cargados' in texto_mes, texto_mes.replace('\n', ' | '))
 
         # ---------- Letra y litros ----------
         f = await page.evaluate(FUENTE)

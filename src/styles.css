@@ -214,65 +214,23 @@
   /* Tilde del mantenimiento de la semana */
   .check-equipo { @apply h-4 w-4 shrink-0 cursor-pointer rounded accent-emerald-500; }
 
-  /* Resumen (2.30) ---------------------------------------------------------- */
-  /* Totales en lista: nombre, número grande y detalle, separados por una línea fina */
-  .lista-totales { @apply mt-3 grid grid-cols-2 gap-x-6 sm:gap-x-8 lg:grid-cols-3 xl:grid-cols-1; }
-  .lista-totales > div { @apply min-w-0 border-t border-slate-800 py-3; }
-  .lista-totales dt { @apply flex items-center gap-2 text-[13px] text-slate-400; }
-  .lista-totales .valor { @apply text-xl leading-snug sm:text-2xl font-semibold tracking-tight text-slate-50 tabular-nums; }
-  .lista-totales .variacion { @apply shrink-0 text-xs font-semibold text-slate-400 tabular-nums; }
-  .lista-totales .variacion.sube { @apply text-emerald-400; }
-  .lista-totales .variacion.baja { @apply text-rose-400; }
-  .lista-totales .detalle { @apply text-xs text-slate-500; }
-  .muestra { @apply inline-block h-2 w-2 shrink-0 rounded-[2px]; }
-  .muestra-soja { background: var(--color-viz-soja); }
-  .muestra-producido { background: var(--color-viz-producido); }
-  .muestra-despachado { background: var(--color-viz-despachado); }
-
-  /* Calendario del mes */
-  .calendario { @apply grid grid-cols-7 gap-1 sm:gap-1.5; }
-  .cal-cabeza { @apply pb-1 text-center text-xs text-slate-500; }
-  .cal-dia {
-    @apply relative flex min-h-11 min-w-0 flex-col items-start overflow-hidden rounded-lg border border-slate-800 px-1.5 pt-1 pb-2 text-left sm:min-h-[4.6rem] sm:px-2 sm:pt-1.5 xl:min-h-[5.4rem];
+  /* Resumen (2.30.1): qué entró → qué se produjo → qué salió, en tres columnas */
+  .flujo { @apply grid grid-cols-1 md:grid-cols-3; }
+  .flujo-col { @apply relative min-w-0 border-t border-slate-800 px-6 py-5 first:border-t-0 md:border-t-0 md:border-l md:first:border-l-0; }
+  /* Flechita entre columnas: el orden es el camino de la soja */
+  .flujo-col + .flujo-col::before {
+    @apply absolute top-5 -left-3 hidden h-6 w-6 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-xs text-slate-400 md:flex;
+    content: "→";
   }
-  button.cal-dia { @apply transition-colors hover:border-slate-500; }
-  .cal-dia .num-dia { @apply text-xs font-medium text-slate-400 tabular-nums; }
-  .cal-dia .soja { @apply mt-auto hidden max-w-full truncate text-[13px] leading-tight font-semibold text-slate-100 tabular-nums sm:block; }
-  .cal-dia .aceite { @apply hidden max-w-full truncate text-[11px] leading-tight font-medium text-brand-400 tabular-nums sm:block; }
-  .cal-dia .barra { @apply absolute bottom-0 left-0 h-[3px] rounded-r-full bg-brand-500; }
-  .cal-dia.cal-hoy { @apply border-brand-500; }
-  .cal-dia.cal-hoy .num-dia { @apply text-brand-400; }
-  .cal-dia.cal-futuro { @apply border-dashed border-slate-800/70; }
-  .cal-dia.cal-futuro .num-dia { @apply text-slate-600; }
-  .cal-dia.cal-quieto .num-dia { @apply text-slate-500; }
-  .cal-n1, .cal-muestra.cal-n1 { background: color-mix(in srgb, var(--color-viz-soja) 7%, transparent); }
-  .cal-n2, .cal-muestra.cal-n2 { background: color-mix(in srgb, var(--color-viz-soja) 12%, transparent); }
-  .cal-n3, .cal-muestra.cal-n3 { background: color-mix(in srgb, var(--color-viz-soja) 18%, transparent); }
-  .cal-n4, .cal-muestra.cal-n4 { background: color-mix(in srgb, var(--color-viz-soja) 25%, transparent); }
-  .cal-n5, .cal-muestra.cal-n5 { background: color-mix(in srgb, var(--color-viz-soja) 33%, transparent); }
-  .cal-muestra { @apply inline-block h-3 w-3 rounded-[3px] border border-slate-700/70; }
-
-  /* Tabla plegada debajo de los gráficos */
-  .tabla-plegable summary { list-style: none; }
-  .tabla-plegable summary::-webkit-details-marker { display: none; }
-  .tabla-plegable summary [data-abierta]::after { content: attr(data-cerrada); }
-  .tabla-plegable[open] summary [data-abierta]::after { content: attr(data-abierta); }
-  .tabla-plegable summary:hover [data-abierta] { @apply text-brand-400; }
+  .flujo-titulo { @apply mb-3 text-sm font-semibold text-slate-300; }
+  .flujo-dato + .flujo-dato { @apply mt-4; }
+  .flujo-numero { @apply text-2xl leading-tight font-semibold text-slate-50 tabular-nums; }
+  .flujo-que { @apply text-base font-normal text-slate-400; }
+  .flujo-detalle { @apply mt-0.5 text-sm text-slate-400; }
+  .flujo-variacion { @apply mt-1 text-xs font-medium text-slate-400; }
+  .flujo-variacion.sube { @apply text-emerald-400; }
+  .flujo-variacion.baja { @apply text-rose-400; }
   .dia-btn { @apply font-medium text-slate-200 underline-offset-2 hover:text-brand-300 hover:underline; }
-
-  /* Turnos del día */
-  .turno-resumen { @apply flex min-w-0 flex-col rounded-xl border border-slate-800 p-4; }
-  .turno-resumen.turno-falta { @apply border-amber-400/50 bg-amber-400/5 text-amber-300; }
-  .turno-resumen.turno-espera { @apply text-slate-500; }
-
-  /* Camiones del día en orden de hora */
-  .linea-tiempo > li { @apply grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 border-t border-slate-800/80 py-2.5 first:border-t-0 first:pt-0 last:pb-0; }
-  .linea-tiempo > li.lt-vacio { @apply block py-2 text-sm text-slate-500; }
-  .lt-hora { @apply text-sm text-slate-400 tabular-nums; }
-  .lt-punto { @apply inline-block h-2 w-2 shrink-0 rounded-full; }
-  .lt-entra { background: var(--color-viz-soja); }
-  .lt-sale { background: var(--color-viz-despachado); }
-  .lt-otra { @apply border border-slate-500 bg-transparent; }
 }
 
 /*

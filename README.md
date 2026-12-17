@@ -213,13 +213,17 @@ Piezas y repuestos para prensas, cajas reductoras, extrusores y bombas, **aceite
 
 ## Resumen
 
-- **Por mes:**
-  - una frase con lo principal ("En lo que va de diciembre entraron … de soja en … camiones y se produjeron … de aceite y … de expeller");
-  - los **totales** en lista, con la variación contra el mes anterior (si el mes está en curso, contra los mismos días del anterior: del 1 al 17 contra el 1 al 17);
-  - el **calendario del mes**: cada día con la soja y el aceite; el color del fondo es más fuerte cuanta más soja entró y la barra naranja es el aceite producido;
-  - los gráficos por día (soja, aceite y expeller) y la tabla con los números de cada día (plegada).
-- **Por día:** una frase con lo que pasó, los totales, los **3 turnos** uno al lado del otro (operador, aceite, expeller, o "Falta cargar"), los **camiones en orden de hora** (los que entran y los que salen) y los mantenimientos.
-- Al tocar un día, en el calendario, en un gráfico o en la tabla, se abre su detalle.
+Por mes y por día se ve lo mismo, en el orden del camino de la soja (2.30.1, "que se entienda"):
+
+- **Entró a la planta:** la soja, en cuántos camiones y la humedad promedio.
+- **Se produjo:** el aceite (y cuántos tanques son) y el expeller.
+- **Salió de la planta:** el expeller y el aceite, cada uno con sus camiones.
+
+Debajo:
+
+- **Por mes:** qué días cuenta ("Del 1 al 17 de diciembre (hasta hoy)"), los gráficos de soja y aceite por día y la tabla **día por día** con la unidad en cada número y el total del mes. Si el mes está en curso, la variación se compara contra los mismos días del mes anterior ("100 % más que del 1 al 17 de noviembre").
+- **Por día:** una tabla por cosa: camiones que entraron, producción por turno (con los que faltan cargar), camiones que salieron y mantenimiento.
+- Al tocar un día, en la tabla o en un gráfico, se abre su detalle.
 
 ## Copia en la nube (cuenta del dueño)
 
@@ -290,6 +294,7 @@ npm run test:archivo # prueba el cálculo del circuito de tanques (archivado)
 
 ## Historial
 
+- **2.30.1**: **Resumen más simple** (el dueño: "no se entiende"; confundían el calendario, la cantidad de cosas y el día): por mes y por día, tres columnas **Entró / Se produjo / Salió** con los números dichos en palabras ("575,1 tn de soja", "En 23 camiones"); en el mes, dos gráficos (soja y aceite) y la tabla día por día a la vista con el total; en el día, una tabla por cosa (entraron, turnos, salieron, mantenimiento). Se sacan el calendario, las frases, el gráfico de expeller y las tarjetas de turnos.
 - **2.30.0**: interfaz más limpia para presentar:
   - **Resumen** rediseñado (ver arriba): por mes, frase + totales en lista + **calendario del mes** + gráficos más anchos; por día, frase + turnos + camiones en orden de hora. La variación del mes en curso compara contra los mismos días del mes anterior (antes comparaba unos pocos días contra el mes entero y siempre daba "menos").
   - **Letra IBM Plex Sans** incluida en la app (antes dependía de la que tuviera la PC); en el archivo único va adentro del HTML.
