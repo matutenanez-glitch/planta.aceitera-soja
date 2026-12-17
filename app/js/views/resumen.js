@@ -137,7 +137,7 @@
       const fila = el('section', { className: 'res-fila glass-panel rounded-2xl', attrs: { 'aria-label': p.titulo, 'data-parte': String(i + 1) } }, [
         columnaFlujo(p, i),
         el('div', { className: 'res-fila-grafico' }, [
-          el('h5', { className: 'mb-2 text-xs font-medium text-slate-500', text: g.subtitulo }),
+          el('h5', { className: 'mb-2 text-sm text-slate-500', text: g.subtitulo }),
           lugar,
         ]),
       ]);

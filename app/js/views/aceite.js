@@ -56,7 +56,7 @@
 
   function botonNoSeTrabajo(dia, etiquetas) {
     const b = el('button', {
-      className: 'link-btn text-[11px]',
+      className: 'link-btn text-xs',
       text: 'No se trabajó',
       attrs: { type: 'button', 'data-sin-produccion': '', title: 'Marcar que no hubo producción en los turnos que faltan (parada, feriado). Se puede deshacer.' },
     });
@@ -83,7 +83,7 @@
       const cabecera = (estadoChip) => el('div', { className: 'flex items-start justify-between gap-2' }, [
         el('div', null, [
           el('p', { className: 'font-semibold text-slate-200', text: t.nombre }),
-          el('p', { className: 'text-[11px] text-slate-500', text: `${t.desde}:00 a ${t.hasta}:00` }),
+          el('p', { className: 'text-xs text-slate-500', text: `${t.desde}:00 a ${t.hasta}:00` }),
         ]),
         estadoChip,
       ]);
@@ -98,8 +98,8 @@
           el('p', { className: 'mt-1 truncate text-xs text-slate-400', text: registros.map((r) => r.operador || 'Sin operador').join(' · ') }),
         ];
         hijos.push(registros.length > 1
-          ? el('p', { className: 'text-[11px] font-semibold text-amber-300', text: `Cargado ${registros.length} veces: revisalo en Producción.` })
-          : el('p', { className: 'text-[11px] text-slate-500', text: textoCargado(registros[0], hoy) }));
+          ? el('p', { className: 'text-xs font-semibold text-amber-300', text: `Cargado ${registros.length} veces: revisalo en Producción.` })
+          : el('p', { className: 'text-xs text-slate-500', text: textoCargado(registros[0], hoy) }));
         return tarjeta('estado-operativo', 'cargado', hijos);
       }
       if (estado === 'sinProduccion') {
@@ -131,7 +131,7 @@
     return el('div', { className: 'glass-panel rounded-xl p-5' + (alerta ? ' ring-1 ring-amber-400/40' : '') }, [
       el('p', { className: 'text-xs font-medium ' + (alerta ? 'text-amber-300' : 'text-slate-400'), text: titulo }),
       el('p', { className: 'mt-1 text-2xl font-black ' + (alerta ? 'text-amber-200' : 'text-white'), text: valor }),
-      el('p', { className: 'mt-1 text-[11px] text-slate-500', text: sub }),
+      el('p', { className: 'mt-1 text-xs text-slate-500', text: sub }),
     ]);
   }
 
@@ -141,10 +141,10 @@
       const hijos = registros.filter((r) => !r.sinProduccion).map((r) => el('div', { className: 'py-0.5' }, [
         el('span', { className: 'block font-semibold ' + (r.operador ? 'text-slate-200' : 'text-slate-500 italic'), text: r.operador || 'Sin operador' }),
         el('span', { className: 'block text-sm text-brand-300 tabular-nums', text: fmt.litros(r.aceite) }),
-        el('span', { className: 'block text-[11px] text-slate-500', text: T.textoTanques(r.aceite) }),
-        T.cargadoTarde(r) ? el('span', { className: 'block text-[11px] text-sky-300', text: textoCargado(r, dia), attrs: { 'data-tarde': '' } }) : null,
+        el('span', { className: 'block text-xs text-slate-500', text: T.textoTanques(r.aceite) }),
+        T.cargadoTarde(r) ? el('span', { className: 'block text-xs text-sky-300', text: textoCargado(r, dia), attrs: { 'data-tarde': '' } }) : null,
       ]));
-      if (registros.length > 1) hijos.push(el('span', { className: 'block text-[11px] font-semibold text-amber-300', text: `Cargado ${registros.length} veces` }));
+      if (registros.length > 1) hijos.push(el('span', { className: 'block text-xs font-semibold text-amber-300', text: `Cargado ${registros.length} veces` }));
       return el('td', { className: 'align-top', attrs }, hijos);
     }
     if (estado === 'sinProduccion') return el('td', { className: 'align-top text-xs text-slate-500 italic', text: 'No se trabajó', attrs });
@@ -193,12 +193,12 @@
       return el('tr', { className: apagado ? 'opacity-60' : '', attrs: { 'data-dia': dia } }, [
         el('td', { className: 'align-top' }, [
           el('span', { className: 'block font-semibold text-slate-200', text: diaSemana(dia) }),
-          dia === hoy ? el('span', { className: 'block text-[11px] text-brand-300', text: 'Hoy' }) : null,
+          dia === hoy ? el('span', { className: 'block text-xs text-brand-300', text: 'Hoy' }) : null,
         ]),
         ...r.turnos.map((x) => celdaTurno(dia, x)),
         el('td', { className: 'num align-top' }, [
           el('span', { className: 'block font-bold text-white', text: r.total ? fmt.litros(r.total) : '—' }),
-          el('span', { className: 'block text-[11px] text-slate-500', text: r.total ? T.textoTanques(r.total) : '' }),
+          el('span', { className: 'block text-xs text-slate-500', text: r.total ? T.textoTanques(r.total) : '' }),
         ]),
         el('td', { className: 'align-top' }, estadoCelda),
       ]);
@@ -208,7 +208,7 @@
       el('th', { text: 'Día', attrs: { scope: 'col' } }),
       ...T.lista.map((t) => el('th', { attrs: { scope: 'col' } }, [
         el('span', { className: 'block', text: t.nombre }),
-        el('span', { className: 'block text-[10px] font-normal text-slate-500', text: `${t.desde} a ${t.hasta} h` }),
+        el('span', { className: 'block text-[11px] font-normal text-slate-500', text: `${t.desde} a ${t.hasta} h` }),
       ])),
       el('th', { className: 'num', text: 'Total del día', attrs: { scope: 'col' } }),
       el('th', { text: 'Estado', attrs: { scope: 'col' } }),

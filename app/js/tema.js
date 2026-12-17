@@ -1,7 +1,8 @@
 /*
  * Modos de color (2.31). Se carga en el <head> SIN "defer", antes de que se dibuje la
- * página, así no parpadea al abrir. Se recuerda en cada PC (localStorage "soya_tema");
- * no se copia a la nube.
+ * página, así no parpadea al abrir. Pedido del dueño (2.32): Claro es el predeterminado; si
+ * se cambia, queda en el modo elegido (también al cerrar y volver a abrir). Se recuerda en
+ * cada PC (localStorage "soya_tema"); no se copia a la nube.
  *   <html data-tema="claro">     Claro: el de siempre desde la 2.31 (para la oficina)
  *   <html data-tema="exterior">  Exterior: claro con letras más grandes, en negrita y
  *                                con más contraste, para usar al sol (balanza, playa)

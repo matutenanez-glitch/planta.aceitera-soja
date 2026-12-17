@@ -156,9 +156,9 @@
     const pendiente = !hecho && c.pendientesAntes.has(e.id);
     const caja = el('input', { className: 'check-equipo', attrs: { type: 'checkbox', 'data-tilde': e.id, 'aria-label': `${e.nombre} (${l.nombre}): mantenimiento hecho` } });
     caja.checked = hecho;
-    const marcaPendiente = pendiente ? el('span', { className: 'shrink-0 rounded border border-amber-400/50 px-1 text-[10px] font-semibold text-amber-300', attrs: { 'data-pendiente': e.id, title: 'No se hizo en el mantenimiento anterior' }, text: 'quedó pendiente' }) : null;
+    const marcaPendiente = pendiente ? el('span', { className: 'shrink-0 rounded border border-amber-400/50 px-1 text-[11px] font-semibold text-amber-300', attrs: { 'data-pendiente': e.id, title: 'No se hizo en el mantenimiento anterior' }, text: 'quedó pendiente' }) : null;
     const icono = conUsos ? el('i', { attrs: { 'data-lucide': 'package-minus', title: 'Con repuestos, consumibles o fotos cargados' }, className: 'h-3.5 w-3.5 shrink-0 text-brand-400' }) : null;
-    const fecha = el('span', { className: 'shrink-0 text-[11px] tabular-nums text-slate-500', text: hecho ? conDia(ultimo) : '' });
+    const fecha = el('span', { className: 'shrink-0 text-xs tabular-nums text-slate-500', text: hecho ? conDia(ultimo) : '' });
     if (recuadro) {
       return el('li', null, [
         el('label', { className: 'prensa-recuadro' + (hecho ? ' hecho' : '') + (pendiente ? ' pendiente' : '') }, [
@@ -451,7 +451,7 @@
       const enEsteRegistro = usados.reduce((s, x) => s + (x && x.itemId === u.itemId && x.cantidad > 0 ? x.cantidad : 0), 0);
       const queda = stock.redondear(disponibleAntes(u.itemId, hay) - enEsteRegistro);
       const e = stock.estado(item, queda);
-      aviso.className = 'min-w-0 flex-1 text-[11px] leading-snug ' + (queda < 0 ? 'text-red-300' : e === 'ok' ? 'text-slate-400' : 'text-amber-300');
+      aviso.className = 'min-w-0 flex-1 text-xs leading-snug ' + (queda < 0 ? 'text-red-300' : e === 'ok' ? 'text-slate-400' : 'text-amber-300');
       aviso.textContent = queda < 0
         ? `En el stock figuran ${stock.cantidadTexto(disponibleAntes(u.itemId, hay), item.unidad)}: va a quedar en negativo. Después revisá el conteo en Stock.`
         : `Va a quedar ${stock.cantidadTexto(queda, item.unidad)} en stock${e === 'ok' ? '.' : ': hay que reponer.'}`;
@@ -563,13 +563,13 @@
         if (esGeneral(r)) {
           return el('div', null, [
             el('p', { className: 'text-slate-200', text: NOMBRE_GENERAL }),
-            el('p', { className: 'text-[11px] text-slate-500', text: 'No es de un equipo' }),
+            el('p', { className: 'text-xs text-slate-500', text: 'No es de un equipo' }),
           ]);
         }
         const eq = planta.de(r);
         return el('div', null, [
           el('p', { className: 'text-slate-200', text: eq ? eq.nombre : r.equipo || '-' }),
-          el('p', { className: 'text-[11px] text-slate-500', text: eq ? eq.lugarNombre : 'Ya no está en la lista' }),
+          el('p', { className: 'text-xs text-slate-500', text: eq ? eq.lugarNombre : 'Ya no está en la lista' }),
         ]);
       },
     },

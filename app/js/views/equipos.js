@@ -199,9 +199,9 @@
 
   function itemLista(e, texto, chip) {
     const b = el('button', { className: 'flex w-full flex-col items-start gap-1 rounded-lg px-2 py-1.5 text-left hover:bg-slate-800/60', attrs: { type: 'button', 'data-equipo': e.clave } }, [
-      el('span', { className: 'text-[11px] text-slate-500', text: e.lugar === OTROS ? 'Otros' : e.lugarNombre }),
+      el('span', { className: 'text-xs text-slate-500', text: e.lugar === OTROS ? 'Otros' : e.lugarNombre }),
       el('span', { className: 'font-semibold text-slate-200', text: e.nombre }),
-      el('span', { className: 'line-clamp-2 text-[11px] text-slate-500', text: texto }),
+      el('span', { className: 'line-clamp-2 text-xs text-slate-500', text: texto }),
       chip,
     ]);
     return el('li', null, [b]);
@@ -253,7 +253,7 @@
     $('#eq-dialogo-historial').replaceChildren(...(e.historial.length
       ? e.historial.slice().reverse().map((r) => el('li', { className: 'rounded-xl border border-slate-800 bg-slate-950/40 p-3' }, [
           el('div', { className: 'flex flex-wrap items-center justify-between gap-2' }, [
-            el('span', { className: 'font-mono text-[11px] text-slate-500 tabular-nums', text: r.fecha }),
+            el('span', { className: 'font-mono text-xs text-slate-500 tabular-nums', text: r.fecha }),
             SoyaCore.views.mantenimiento.esTilde(r)
               ? el('span', { className: 'chip chip-operativo' }, [el('i', { attrs: { 'data-lucide': 'check' }, className: 'h-3 w-3' }), el('span', { text: 'Hecho' })])
               : chipEstado(SoyaCore.views.mantenimiento.estadoDe(r)),

@@ -109,7 +109,7 @@
   function chipDestino(v) {
     if (!v || !DESTINOS[v.destino]) return null;
     const b = el('button', {
-      className: 'mt-0.5 inline-flex max-w-full items-center gap-1 rounded border px-1 text-[10px] font-semibold leading-4 whitespace-nowrap ' + CLASE_DESTINO[v.destino],
+      className: 'mt-0.5 inline-flex max-w-full items-center gap-1 rounded border px-1 text-[11px] font-semibold leading-4 whitespace-nowrap ' + CLASE_DESTINO[v.destino],
       attrs: { type: 'button', 'data-destino-viaje': v.id, title: `${v.destino === 'ninguno' ? 'No descargó en la planta' : `Descargó en ${DESTINOS[v.destino]}`}. Tocá para cambiarlo.` },
     }, [icono(ICONO_DESTINO[v.destino], 'h-3 w-3 shrink-0'), el('span', { text: DESTINOS[v.destino] })]);
     b.addEventListener('click', () => {
@@ -133,7 +133,17 @@
 
   const COLORES = ['border-l-sky-400', 'border-l-emerald-400', 'border-l-violet-400', 'border-l-amber-400', 'border-l-rose-400'];
   const borradores = new Set(); // fichas con un viaje nuevo todavía sin guardar
-  const COLS = 'grid grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem_7rem] items-center gap-2';
+  // 2.32: en la ficha angosta (celular) cada viaje va en dos filas (Bruto y Tara / Humedad y Neto),
+  // cada dato con su nombre; en la ancha, las 5 columnas de siempre. Se mide la ficha (@container).
+  const ANCHA = '@min-[30rem]';
+  const COLS_GRID = `grid-cols-2 items-center gap-x-3 gap-y-2 ${ANCHA}:grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem_7rem] ${ANCHA}:gap-2`;
+  const COLS = `grid ${COLS_GRID}`;
+  const primera = `col-span-2 ${ANCHA}:col-span-1`;
+  /** Un dato del viaje con su nombre arriba (el nombre solo se ve en la ficha angosta). */
+  const celda = (nombre, contenido, clase) => el('div', { className: 'min-w-0 ' + (clase || '') }, [
+    el('span', { className: `block text-[11px] text-slate-500 ${ANCHA}:hidden`, text: nombre, attrs: { 'aria-hidden': 'true' } }),
+    contenido,
+  ]);
   const patenteChip = (c) => (c.patente ? el('span', { className: 'rounded border border-slate-600 px-1.5 text-[11px] font-semibold tracking-wide text-slate-300 uppercase', text: c.patente }) : null);
   const kgTexto = (v) => el('span', { className: 'tabular-nums whitespace-nowrap text-slate-200', text: fmt.kg(v) });
   const campo = (clave, etiqueta, extra) => el('input', {
@@ -144,11 +154,11 @@
   /** Escalón de un viaje completo. */
   function filaLista(v, n) {
     return el('div', { className: `${COLS} px-3 py-2 text-sm`, attrs: { 'data-viaje': v.id } }, [
-      el('span', { className: 'text-xs text-slate-400' }, [el('b', { className: 'text-slate-200', text: `Viaje ${n}` }), el('br'), el('span', { text: horaCorta(v.fecha) }), chipDestino(v) ? el('br') : null, chipDestino(v)]),
-      kgTexto(v.bruto),
-      kgTexto(v.tara),
-      el('span', { className: 'text-xs text-slate-400 tabular-nums', text: tieneHumedad(v) ? fmt.porcentaje(v.humedad) : '-' }),
-      el('span', { className: 'flex items-center justify-end gap-1 font-bold text-brand-300 tabular-nums' }, [el('span', { text: fmt.kg(v.neto) }), icono('check', 'h-3.5 w-3.5 text-emerald-400')]),
+      el('span', { className: `text-xs text-slate-400 ${primera}` }, [el('b', { className: 'text-slate-200', text: `Viaje ${n}` }), el('br'), el('span', { text: horaCorta(v.fecha) }), chipDestino(v) ? el('br') : null, chipDestino(v)]),
+      celda('Bruto', kgTexto(v.bruto)),
+      celda('Tara', kgTexto(v.tara)),
+      celda('Humedad', el('span', { className: 'text-xs text-slate-400 tabular-nums', text: tieneHumedad(v) ? fmt.porcentaje(v.humedad) : '-' })),
+      celda('Neto', el('span', { className: `flex items-center gap-1 font-bold text-brand-300 tabular-nums ${ANCHA}:justify-end` }, [el('span', { text: fmt.kg(v.neto) }), icono('check', 'h-3.5 w-3.5 text-emerald-400')]), `${ANCHA}:text-right`),
     ]);
   }
 
@@ -171,16 +181,16 @@
       acciones.push(quitar);
     }
     const form = el('form', { className: `${COLS} bg-sky-500/5 px-3 py-2`, attrs: { autocomplete: 'off', 'data-viaje': id, novalidate: '' } }, [
-      el('span', { className: 'text-xs text-slate-400' }, [
+      el('span', { className: `text-xs text-slate-400 ${primera}` }, [
         el('b', { className: 'text-slate-200', text: `Viaje ${n}` }), el('br'),
         el('span', { className: 'font-semibold text-sky-300', text: nuevo ? 'nuevo' : `falta ${falta === 'tara' ? 'la tara' : 'el bruto'}` }),
         nuevo && destinoDe(base) ? el('br') : null,
-        nuevo && destinoDe(base) ? el('span', { className: 'text-[10px] text-slate-500', text: `→ ${DESTINOS[destinoDe(base)]}` }) : null,
+        nuevo && destinoDe(base) ? el('span', { className: 'text-[11px] text-slate-500', text: `→ ${DESTINOS[destinoDe(base)]}` }) : null,
         !nuevo && chipDestino(v) ? el('br') : null,
         nuevo ? null : chipDestino(v),
       ]),
-      bruto, tara, hum,
-      el('span', { className: 'flex items-center justify-end gap-1' }, acciones),
+      celda('Bruto', bruto), celda('Tara', tara), celda('Humedad', hum),
+      el('span', { className: 'flex items-center justify-end gap-1 self-end' }, acciones),
     ]);
     form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -301,9 +311,9 @@
         ]),
         fin,
       ]),
-      // En un celular los escalones se corren de costado (no entran las 5 columnas).
-      el('div', { className: 'overflow-x-auto' }, [el('div', { className: 'min-w-[30rem]' }, [
-        el('div', { className: `${COLS} px-3 pt-2 text-xs font-medium text-slate-500` }, [
+      // 2.32: la ficha se mide sola: angosta (celular), cada viaje en dos filas; ancha, en columnas.
+      el('div', { className: '@container' }, [el('div', null, [
+        el('div', { className: `hidden ${ANCHA}:grid ${COLS_GRID} px-3 pt-2 text-xs font-medium text-slate-500` }, [
           el('span', { text: 'Viaje' }), el('span', { text: 'Bruto (kg)' }), el('span', { text: 'Tara (kg)' }), el('span', { text: 'Hum. %' }), el('span', { className: 'text-right', text: 'Neto' }),
         ]),
         el('div', { className: 'divide-y divide-slate-800/70' }, filas),
@@ -385,7 +395,7 @@
       // Empresa arriba y, más chico, chofer, patente y "viaje N de M": así la tabla entra sin barra de desplazamiento.
       { key: 'empresa', className: 'max-w-56', render: (r) => el('span', { className: 'block min-w-0' }, [
         el('span', { className: 'block truncate', text: r.empresa || '-' }),
-        el('span', { className: 'block truncate text-[11px] text-slate-500', text: [r.conductor, r.patente ? String(r.patente).toUpperCase() : null, ((v) => (v.length > 1 ? `viaje ${v.findIndex((x) => x.id === r.id) + 1} de ${v.length}` : null))(viajesDe(r))].filter(Boolean).join(' · ') }),
+        el('span', { className: 'block truncate text-xs text-slate-500', text: [r.conductor, r.patente ? String(r.patente).toUpperCase() : null, ((v) => (v.length > 1 ? `viaje ${v.findIndex((x) => x.id === r.id) + 1} de ${v.length}` : null))(viajesDe(r))].filter(Boolean).join(' · ') }),
       ]) },
       { key: 'carga', format: (v) => v || 'Soja' }, // registros viejos sin carga = Soja
       { key: 'neto', render: netoCelda, className: 'num' },

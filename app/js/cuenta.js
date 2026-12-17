@@ -42,7 +42,7 @@
     $('#nube-icono').setAttribute('class', 'lucide shrink-0 h-4 w-4 ' + e.color);
     $('#nube-titulo').textContent = i.email || 'Copia en la nube';
     $('#nube-estado').textContent = e.texto(i);
-    $('#nube-estado').className = 'block truncate text-[10px] ' + e.color;
+    $('#nube-estado').className = 'block truncate text-[11px] ' + e.color;
     $('#btn-cuenta').dataset.estado = i.estado;
 
     // Diálogo

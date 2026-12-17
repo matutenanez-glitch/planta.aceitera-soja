@@ -1,4 +1,4 @@
-"""Modos de color (2.31: Claro por defecto, Exterior y Noche) y estilos nítidos (sin desenfoque)."""
+"""Modos de color (2.31: Claro, Exterior y Noche; 2.32: Claro es el predeterminado y, si se cambia, queda el elegido) y estilos nítidos (sin desenfoque)."""
 import asyncio
 from playwright.async_api import async_playwright
 from comun import APP, terminar
@@ -36,7 +36,10 @@ async def main():
         check("Exterior: etiquetas casi negras y más gruesas", oscuro and int(etiqueta[1]) >= 600, str(etiqueta))
         check("Exterior: los paneles siguen blancos y con borde marcado", (await page.evaluate("getComputedStyle(document.querySelector('.glass-panel')).borderTopColor")) == 'rgb(100, 116, 139)')
         await page.reload(); await page.wait_for_timeout(200)
-        check("se recuerda al volver a abrir", await tema() == 'exterior' and await page.inner_text('#btn-tema') == 'Exterior')
+        check("al recargar sigue en el modo elegido", await tema() == 'exterior' and await page.inner_text('#btn-tema') == 'Exterior')
+        otra = await page.context.new_page(); await otra.goto(APP + '#recepcion'); await otra.wait_for_timeout(300)
+        check("al abrir la app de nuevo, queda el modo que se eligió", await otra.evaluate("document.documentElement.dataset.tema") == 'exterior')
+        await otra.close()
 
         # Noche
         await page.click('#btn-tema'); await page.click('[data-tema-elegir="oscuro"]'); await page.wait_for_timeout(200)

@@ -55,7 +55,7 @@ async def main():
         check("abre en el mes actual, marcado 'Mes en curso'", await page.inner_text('#res-mes-titulo') == 'Diciembre 2026' and await page.is_visible('#res-mes-curso'))
         check("dice qué días cuenta", await page.inner_text('#res-mes-periodo') == 'Del 1 al 17 de diciembre (hasta hoy).')
         cols = await page.eval_on_selector_all('#res-mes-kpis .flujo-col', 'els => els.map(e => e.innerText.replace(/\\n+/g, " | "))')
-        check("tres partes en el orden de la soja: entró, se produjo, salió (numeradas)", len(cols) == 3 and cols[0].startswith('1Entró a la planta') and cols[1].startswith('2Se produjo') and cols[2].startswith('3Salió de la planta'), str(cols))
+        check("tres partes en el orden de la soja: entró, se produjo, salió (numeradas)", len(cols) == 3 and cols[0].startswith('1 | Entró a la planta') and cols[1].startswith('2 | Se produjo') and cols[2].startswith('3 | Salió de la planta'), str(cols))
         check("entró: soja con camiones, humedad y la variación en palabras", cols and all(x in cols[0] for x in ['60,0 tn de soja', 'En 2 camiones', 'Humedad promedio: 14,0%', '100 % más que del 1 al 17 de noviembre']), cols[0] if cols else '')
         check("se produjo: aceite (con tanques) y expeller", len(cols) > 1 and all(x in cols[1] for x in ['3.050 L de aceite', '2 tanques', '12,0 tn de expeller']), cols[1] if len(cols) > 1 else '')
         check("salió: expeller y aceite, con sus camiones", len(cols) > 2 and all(x in cols[2] for x in ['28,0 tn de expeller', 'En 1 camión', '0 kg de aceite', 'No salieron camiones con aceite']), cols[2] if len(cols) > 2 else '')

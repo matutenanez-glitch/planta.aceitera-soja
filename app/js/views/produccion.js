@@ -30,7 +30,7 @@
     ? el('span', { className: 'text-slate-500', text: '—' })
     : el('span', null, [
       el('span', { className: 'block', text: fmt.entero(r.aceite) }),
-      el('span', { className: 'block text-[11px] text-slate-500', text: T.textoTanques(r.aceite) }),
+      el('span', { className: 'block text-xs text-slate-500', text: T.textoTanques(r.aceite) }),
     ]));
 
   const COLUMNAS = [

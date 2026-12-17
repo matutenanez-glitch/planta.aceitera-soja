@@ -76,7 +76,7 @@
     return {
       mostrar(titulo, filas, xCentro) {
         tip.replaceChildren(
-          el('p', { className: 'mb-1.5 text-[11px] font-semibold text-slate-400', text: titulo }),
+          el('p', { className: 'mb-1.5 text-xs font-semibold text-slate-400', text: titulo }),
           ...filas.map((f) => {
             const clave = el('span', { className: 'inline-block h-0.5 w-3 rounded-full' });
             clave.style.background = f.color;

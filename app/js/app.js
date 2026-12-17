@@ -18,8 +18,8 @@
     vistaActual = vista;
 
     $$('.view').forEach((s) => { s.hidden = s.id !== 'view-' + vista; });
-    $$('#nav [data-view]').forEach((b) => {
-      if (b.dataset.view === vista) b.setAttribute('aria-current', 'page');
+    $$('#nav [data-view], #barra-abajo [data-ir-abajo]').forEach((b) => {
+      if ((b.dataset.view || b.dataset.irAbajo) === vista) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
 
@@ -32,9 +32,12 @@
     // La pantalla queda en la dirección (…/#recepcion): al recargar se vuelve a la misma,
     // y la PC de la balanza puede tener un acceso directo que abre en Recepción.
     try { if (location.hash !== '#' + vista) history.replaceState(null, '', '#' + vista); } catch (_) { /* sin historial (página dentro de otra) */ }
+    // 2.32: el consejo de la pantalla, la primera vez
+    if (SoyaCore.consejos) SoyaCore.consejos.alEntrar(vista);
   }
 
   SoyaCore.navegar = (vista) => mostrar(vista, { foco: false });
+  SoyaCore.vistaActual = () => vistaActual;
 
   // ---------- Menú en pantallas angostas (2.29.1) ----------
   // Debajo de 1024 px la barra lateral se esconde y se abre con "Menú"; al elegir una
@@ -50,6 +53,13 @@
   $('#btn-menu').addEventListener('click', () => menu(lateral.classList.contains('-translate-x-full')));
   fondo.addEventListener('click', () => menu(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !fondo.hidden) menu(false); });
+
+  // Barra de abajo (celular y tablet, 2.32)
+  $('#barra-abajo').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ir-abajo]');
+    if (b) { menu(false); mostrar(b.dataset.irAbajo, { foco: true }); }
+  });
+  $('#barra-mas').addEventListener('click', () => menu(lateral.classList.contains('-translate-x-full')));
 
   $('#nav').addEventListener('click', (e) => {
     const boton = e.target.closest('[data-view]');
@@ -72,13 +82,13 @@
     const nodo = $('#datos-backup');
     if (!ultimo) {
       nodo.textContent = 'Último backup: nunca';
-      nodo.className = 'mt-0.5 text-[11px] font-semibold text-amber-400';
+      nodo.className = 'mt-0.5 text-xs font-semibold text-amber-400';
       return;
     }
     const fecha = new Date(ultimo);
     const dias = Math.floor((Date.now() - fecha.getTime()) / 86400000);
     nodo.textContent = 'Último backup: ' + fecha.toLocaleDateString(config.locale) + (dias > 0 ? ` (hace ${dias} d)` : ' (hoy)');
-    nodo.className = 'mt-0.5 text-[11px] ' + (dias >= config.diasAvisoBackup ? 'font-semibold text-amber-400' : 'text-slate-500');
+    nodo.className = 'mt-0.5 text-xs ' + (dias >= config.diasAvisoBackup ? 'font-semibold text-amber-400' : 'text-slate-500');
   }
 
   $('#btn-backup-exportar').addEventListener('click', () => {

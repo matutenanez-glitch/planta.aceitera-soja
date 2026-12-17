@@ -12,7 +12,9 @@ Funciona **sin internet** y guarda los datos **en la PC donde se usa**. Si el du
 1. Abrí `app/index.html` con doble clic. Usá **Chrome o Edge actualizados**: los estilos necesitan Chrome/Edge 111 o posterior.
 2. Usá siempre **el mismo navegador y el mismo usuario de Windows**: los datos quedan guardados en ese navegador (en su base IndexedDB, donde entran muchos años de datos).
 3. Hacé un **backup** con el botón **Exportar** (abajo a la izquierda) al menos una vez por semana y guardalo fuera de la PC. La app avisa en ámbar cuando pasaron 7 días.
-4. **Modos de color** (2.31): el botón de arriba a la derecha abre un menú con **Claro** (el de siempre, para la oficina), **Exterior** (letras más grandes, más gruesas y casi negras, con bordes marcados: para usar al sol, en la balanza) y **Noche** (fondo oscuro). Cada PC recuerda el suyo.
+4. **Modos de color** (2.31): el botón de arriba a la derecha abre un menú con **Claro**, **Exterior** (letras más grandes, más gruesas y casi negras, con bordes marcados: para usar al sol, en la balanza) y **Noche** (fondo oscuro). **Claro es el predeterminado** (2.32, pedido del dueño); si se cambia, queda el modo elegido en esa PC (también al volver a abrir).
+6. **Consejos** (2.32): la primera vez que se abre cada pantalla aparece abajo una tarjeta con 2 o 3 consejos. **Entendido** no la vuelve a mostrar en esa PC, la ✕ la cierra por ahora y **No mostrar más consejos** las apaga. El botón **?** (Ayuda) de arriba muestra el consejo de la pantalla en cualquier momento.
+7. **Celular y tablet** (2.32): abajo hay una barra con **Inicio, Recepción, Mantenimiento, Resumen y Más** (Más abre el menú con todo). Las fichas de camión se acomodan: cada viaje en dos filas (Bruto y Tara / Humedad y Neto). En pantallas muy anchas el contenido no pasa de 1600 px.
 5. **Ver más** (2.31): lo que no hace falta ver siempre queda plegado: las tablas muestran los últimos 5 registros, las ayudas están en "Cómo se usa", el backup y la nube en "Backup y nube", la lista de cada lugar en Estado de equipos y la tabla día por día del Resumen.
 
 **Un solo archivo.** Con `node scripts/empaquetar.mjs` se arma `dist/gestion-aceitera-v<versión>.html`, con todo adentro. Sirve para pasar la app por pendrive, correo o WhatsApp: se abre con doble clic, sin descomprimir nada, y funciona igual que la carpeta `app/`.
@@ -60,6 +62,7 @@ app/                     ← la aplicación (esto es lo que se instala en la pla
   js/config.js           ← datos de la planta: equipos, turnos, versión
   js/tema.js             modos de color Claro / Exterior / Noche (se carga antes de dibujar, para que no parpadee)
   js/fotos.js            fotos de los mantenimientos: las achica y las muestra en un visor
+  js/consejos.js         consejos (mini tutorial) de cada pantalla
   js/icons.js            íconos (Lucide) incluidos localmente
   js/ui.js               utilidades de pantalla: formato, tablas, avisos
   js/turnos.js           turnos y día de producción (a qué día pertenece cada cierre)
@@ -296,6 +299,7 @@ npm run test:archivo # prueba el cálculo del circuito de tanques (archivado)
 
 ## Historial
 
+- **2.32.0**: el dueño, mirando la 2.31 y un ejemplo en video: **subtítulos y textos chicos más grandes** (los de 12 px pasan a 13 y los títulos de sección a 16), **barra de abajo en el celular** y fichas de camión que se acomodan, ancho máximo en pantallas grandes, **consejos** por pantalla (una vez, hasta "Entendido"; botón **?** para verlos) y **Claro como modo predeterminado** (si se cambia, queda el elegido).
 - **2.31.0**: cambios por la opinión que le dieron al dueño sobre la página ("demasiada información es agobiante", colores para usar afuera, mantenimientos, gráficos):
   - **Modos de color Claro (por defecto), Exterior y Noche**, en un menú (antes: noche por defecto y día).
   - **Ver más**: tablas con los últimos 5, ayudas en "Cómo se usa", backup y nube plegados, Estado de equipos con la lista de cada lugar plegada, el último mantenimiento terminado a la vista y los otros con Ver más.

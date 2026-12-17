@@ -159,7 +159,7 @@
         el('span', { className: 'font-bold text-slate-100 tabular-nums', attrs: { 'data-silo-nivel': '' }, text: textoNivel(est) }),
       ]),
       barra(est),
-      el('p', { className: 'flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400' }, [
+      el('p', { className: 'flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400' }, [
         el('span', { className: 'chip ' + est.clase, attrs: { 'data-silo-estado': '' }, text: est.texto }),
         est.secadoraHoy.descargas ? el('span', { text: `Directo a la secadora hoy: ${toneladas(est.secadoraHoy.kg)}` }) : null,
       ]),
@@ -189,7 +189,7 @@
     $('#silo-entradas').replaceChildren(...est.entradas.slice(0, 12).map((c) => el('li', { className: 'flex items-center justify-between gap-3 px-3 py-2 text-sm' }, [
       el('span', { className: 'min-w-0' }, [
         el('span', { className: 'block truncate text-slate-100', text: c.empresa || '-' }),
-        el('span', { className: 'block truncate text-[11px] text-slate-500', text: [cuando(momentoDe(c)), c.patente, c.conductor].filter(Boolean).join(' · ') }),
+        el('span', { className: 'block truncate text-xs text-slate-500', text: [cuando(momentoDe(c)), c.patente, c.conductor].filter(Boolean).join(' · ') }),
       ]),
       el('b', { className: 'shrink-0 text-brand-300 tabular-nums', text: fmt.kg(c.neto) }),
     ])));

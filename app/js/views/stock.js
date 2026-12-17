@@ -121,7 +121,7 @@
       return el('li', { className: `stock-card stock-${e}` }, [
         el('div', { className: 'min-w-0' }, [
           el('p', { className: 'truncate font-semibold text-slate-100', text: item.nombre, attrs: { title: item.nombre } }),
-          el('p', { className: 'mt-0.5 text-[11px] ' + (e === 'sin' ? 'text-red-300' : 'text-amber-300'), text: `${categoriaCorta(item.categoria)} · ${textoQueda(item, hay)}` }),
+          el('p', { className: 'mt-0.5 text-xs ' + (e === 'sin' ? 'text-red-300' : 'text-amber-300'), text: `${categoriaCorta(item.categoria)} · ${textoQueda(item, hay)}` }),
         ]),
         boton,
       ]);
@@ -155,7 +155,7 @@
     {
       render: (r) => el('div', { className: 'min-w-0' }, [
         el('p', { className: 'max-w-64 truncate font-semibold text-slate-100', text: r.nombre, attrs: { title: r.nombre } }),
-        r.codigo ? el('p', { className: 'max-w-64 truncate text-[11px] text-slate-500', text: r.codigo }) : null,
+        r.codigo ? el('p', { className: 'max-w-64 truncate text-xs text-slate-500', text: r.codigo }) : null,
       ]),
     },
     { key: 'categoria', format: (v) => categoriaCorta(v) },

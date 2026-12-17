@@ -17,6 +17,7 @@
     <script src="js/icons.js" defer></script>
     <script src="js/ui.js" defer></script>
     <script src="js/fotos.js" defer></script>
+    <script src="js/consejos.js" defer></script>
     <script src="js/turnos.js" defer></script>
     <script src="js/planta.js" defer></script>
     <script src="js/store.js" defer></script>
@@ -109,14 +110,14 @@
             <h2 id="datos-titulo" class="flex items-center gap-2 text-xs font-semibold text-slate-300">
                 <i data-lucide="hard-drive" class="h-3.5 w-3.5 text-slate-400"></i> Datos en este equipo
             </h2>
-            <p id="datos-resumen" class="mt-1 text-[11px] text-slate-500">—</p>
-            <p id="datos-backup" class="mt-0.5 text-[11px] text-slate-500">—</p>
+            <p id="datos-resumen" class="mt-1 text-xs text-slate-500">—</p>
+            <p id="datos-backup" class="mt-0.5 text-xs text-slate-500">—</p>
             <details id="datos-mas" class="ver-mas mt-2"><summary><span data-mas="Backup y nube" data-menos="Ocultar"></span></summary>
             <button type="button" id="btn-cuenta" class="mt-3 flex w-full items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/50 px-2.5 py-2 text-left transition hover:bg-slate-800" aria-haspopup="dialog">
                 <i id="nube-icono" data-lucide="cloud-off" class="h-4 w-4 text-slate-400"></i>
                 <span class="min-w-0 flex-1">
-                    <span id="nube-titulo" class="block truncate text-[11px] font-semibold text-slate-200">Copia en la nube</span>
-                    <span id="nube-estado" class="block truncate text-[10px] text-slate-500">—</span>
+                    <span id="nube-titulo" class="block truncate text-xs font-semibold text-slate-200">Copia en la nube</span>
+                    <span id="nube-estado" class="block truncate text-[11px] text-slate-500">—</span>
                 </span>
             </button>
             <div class="mt-3 grid grid-cols-2 gap-2">
@@ -147,6 +148,7 @@
                 </h2>
             </div>
             <div class="flex shrink-0 items-center gap-2">
+                <button type="button" id="btn-ayuda" class="btn-sm" title="Ver el consejo de esta pantalla" aria-label="Ayuda: ver el consejo de esta pantalla"><i data-lucide="circle-help" class="h-3.5 w-3.5"></i> <span class="hidden xl:inline">Ayuda</span></button>
                 <div class="relative">
                     <button type="button" id="btn-tema" class="btn-sm" aria-haspopup="menu" aria-expanded="false" aria-controls="tema-menu">
                         <i data-lucide="sun" class="h-3.5 w-3.5" data-tema-icono></i> <span data-tema-texto class="hidden xl:inline">Claro</span>
@@ -167,7 +169,7 @@
 
         <div id="alertas" class="space-y-3 px-4 pt-6 empty:hidden sm:px-6 lg:px-8"></div>
 
-        <div class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        <div class="mx-auto w-full max-w-[1600px] min-w-0 flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
 
             <!-- 2.1 RECEPCIÓN DE CAMIONES ------------------------------------------ -->
             <section id="view-recepcion" class="view" aria-label="Recepción de camiones" hidden>
@@ -357,7 +359,7 @@
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
                     <div class="glass-panel col-span-1 rounded-2xl p-6">
                         <h3 class="mb-4 flex items-center gap-2 font-semibold text-purple-400"><i data-lucide="fuel" class="h-4 w-4"></i> <span data-form-titulo>Nuevo Retiro de Aceite</span></h3>
-                        <p class="-mt-2 mb-4 text-[11px] text-slate-500">La empresa compradora retira el aceite con su camión. Se pesa en la balanza al entrar vacío y al salir cargado.</p>
+                        <p class="-mt-2 mb-4 text-xs text-slate-500">La empresa compradora retira el aceite con su camión. Se pesa en la balanza al entrar vacío y al salir cargado.</p>
                         <form id="form-despacho-aceite" class="space-y-4 text-sm" autocomplete="off">
                             <div>
                                 <label for="da-empresa" class="field-label">Empresa compradora</label>
@@ -381,7 +383,7 @@
                                 <span class="text-xs font-medium text-purple-300">Aceite retirado:</span>
                                 <span class="text-right">
                                     <output id="da-neto" for="da-bruto da-tara" class="block text-xl font-bold text-white">0 kg</output>
-                                    <output id="da-litros" for="da-bruto da-tara" class="block text-[11px] text-purple-200">(≈ 0 L)</output>
+                                    <output id="da-litros" for="da-bruto da-tara" class="block text-xs text-purple-200">(≈ 0 L)</output>
                                 </span>
                             </div>
                             <div data-campo-fecha hidden>
@@ -472,7 +474,7 @@
                             <p class="flex items-center gap-1.5 text-sm font-semibold text-orange-300"><i data-lucide="flame" class="h-4 w-4"></i> Directo a la secadora hoy</p>
                             <p id="silo-secadora" class="mt-1 text-sm text-slate-300"></p>
                         </div>
-                        <p class="mt-5 text-[11px] leading-relaxed text-slate-500">
+                        <p class="mt-5 text-xs leading-relaxed text-slate-500">
                             Recorrido de la soja: <b class="text-slate-300">camiones</b> → <b class="text-brand-300">Silo 1</b> → <b class="text-slate-300">secadora</b> → <b class="text-slate-300">Silo 2</b> (se ventila y enfría) → <b class="text-slate-300">Silo 3</b> (producción).
                             En Recepción, con cada camión de soja se elige si descarga en el Silo 1 o directo en la secadora.
                         </p>
@@ -618,7 +620,7 @@
                 <div id="prod-faltan" class="glass-panel mb-6 rounded-2xl p-5 ring-1 ring-amber-400/40" aria-labelledby="prod-faltan-titulo" hidden>
                     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                         <h3 class="flex items-center gap-2 font-semibold text-amber-300"><i data-lucide="circle-alert" class="h-4 w-4"></i> <span id="prod-faltan-titulo">Turnos sin cargar</span></h3>
-                        <p class="text-[11px] text-slate-500">De los últimos 30 días. Cada cierre se guarda en el día de su turno, aunque se cargue después.</p>
+                        <p class="text-xs text-slate-500">De los últimos 30 días. Cada cierre se guarda en el día de su turno, aunque se cargue después.</p>
                     </div>
                     <ul id="prod-faltan-lista" class="mt-3 divide-y divide-slate-800/60 text-sm"></ul>
                 </div>
@@ -644,7 +646,7 @@
                             </div>
                             <fieldset class="rounded-xl border border-brand-500/30 bg-brand-500/5 p-4">
                                 <legend class="px-1 text-xs font-bold text-brand-300">Aceite que pasó en el turno</legend>
-                                <p class="mb-2 text-[11px] text-slate-400">Tocá cuántos tanques pasaron (1 tanque = <span id="prod-litros-tanque">1.525</span> L; en un turno se pasan hasta <span id="prod-max-tanques">2</span>). Si no fue un tanque entero, escribí los litros.</p>
+                                <p class="mb-2 text-xs text-slate-400">Tocá cuántos tanques pasaron (1 tanque = <span id="prod-litros-tanque">1.525</span> L; en un turno se pasan hasta <span id="prod-max-tanques">2</span>). Si no fue un tanque entero, escribí los litros.</p>
                                 <div id="prod-tanques" class="mb-3 grid grid-cols-2 gap-2" role="group" aria-label="Tanques que pasaron"></div>
                                 <div class="flex items-end gap-3">
                                     <div class="flex-1">
@@ -713,7 +715,7 @@
 
                 <div class="glass-panel rounded-2xl p-6">
                     <h3 class="font-semibold text-slate-200">Día por día</h3>
-                    <p class="mb-4 mt-1 text-[11px] text-slate-500">Cada día se completa con los 3 turnos. Si falta uno, tocá "Falta cargar" para cargarlo. Para corregir un dato, editalo en Producción (Turnos).</p>
+                    <p class="mb-4 mt-1 text-xs text-slate-500">Cada día se completa con los 3 turnos. Si falta uno, tocá "Falta cargar" para cargarlo. Para corregir un dato, editalo en Producción (Turnos).</p>
                     <div class="overflow-x-auto">
                         <table class="data-table">
                             <thead id="ac-grilla-cabecera"></thead>
@@ -734,7 +736,7 @@
                 <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
                     <aside class="glass-panel h-fit rounded-2xl p-5 xl:sticky xl:top-24 xl:order-last" aria-labelledby="eq-sabado-titulo">
                         <h3 id="eq-sabado-titulo" class="flex items-center gap-2 font-semibold text-slate-200"><i data-lucide="calendar-days" class="h-4 w-4 text-brand-400"></i> <span id="eq-sabado-fecha">Para el sábado</span></h3>
-                        <p class="mt-1 text-[11px] text-slate-500">La producción suele cortar el viernes a las 22:00. Equipos para revisar:</p>
+                        <p class="mt-1 text-xs text-slate-500">La producción suele cortar el viernes a las 22:00. Equipos para revisar:</p>
                         <ul id="eq-pendientes" class="mt-4 space-y-2 text-sm"></ul>
                         <h4 class="mt-6 text-xs font-medium text-slate-500">Más tiempo sin mantenimiento</h4>
                         <ul id="eq-antiguos" class="mt-2 space-y-1.5 text-sm"></ul>
@@ -917,7 +919,7 @@
                     <div id="stock-reponer" class="glass-panel rounded-2xl p-5 ring-1 ring-amber-400/40" aria-labelledby="stock-reponer-titulo" hidden>
                         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                             <h3 class="flex items-center gap-2 font-semibold text-amber-300"><i data-lucide="triangle-alert" class="h-4 w-4"></i> <span id="stock-reponer-titulo">Para reponer</span></h3>
-                            <p class="text-[11px] text-slate-500">Repuestos que llegaron al mínimo o se terminaron. Cuando entre la compra, cargala acá.</p>
+                            <p class="text-xs text-slate-500">Repuestos que llegaron al mínimo o se terminaron. Cuando entre la compra, cargala acá.</p>
                         </div>
                         <ul id="stock-reponer-lista" class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3"></ul>
                     </div>
@@ -1124,23 +1126,23 @@
                     <section id="res-dia-kpis" aria-label="Totales del día" class="flujo glass-panel mb-6 rounded-2xl"></section>
                     <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
                         <section aria-labelledby="res-dia-entraron-titulo" class="glass-panel min-w-0 rounded-2xl p-6">
-                            <h4 id="res-dia-entraron-titulo" class="mb-3 text-sm font-semibold text-slate-200">Camiones que entraron</h4>
+                            <h4 id="res-dia-entraron-titulo" class="mb-3 text-base font-semibold text-slate-200">Camiones que entraron</h4>
                             <div class="overflow-x-auto"><table class="data-table"><thead><tr><th scope="col">Hora</th><th scope="col">Empresa</th><th scope="col">Carga</th><th scope="col" class="num">Kilos</th><th scope="col" class="num">Humedad</th></tr></thead><tbody id="res-dia-entraron"></tbody></table></div>
                         </section>
                         <section aria-labelledby="res-dia-turnos-titulo" class="glass-panel min-w-0 rounded-2xl p-6">
-                            <h4 id="res-dia-turnos-titulo" class="mb-3 text-sm font-semibold text-slate-200">Producción por turno</h4>
+                            <h4 id="res-dia-turnos-titulo" class="mb-3 text-base font-semibold text-slate-200">Producción por turno</h4>
                             <div class="overflow-x-auto"><table class="data-table"><thead><tr><th scope="col">Turno</th><th scope="col">Operador</th><th scope="col" class="num">Aceite</th><th scope="col" class="num">Expeller</th></tr></thead><tbody id="res-dia-turnos"></tbody></table></div>
                         </section>
                         <section aria-labelledby="res-dia-salieron-titulo" class="glass-panel min-w-0 rounded-2xl p-6">
-                            <h4 id="res-dia-salieron-titulo" class="mb-3 text-sm font-semibold text-slate-200">Camiones que salieron</h4>
+                            <h4 id="res-dia-salieron-titulo" class="mb-3 text-base font-semibold text-slate-200">Camiones que salieron</h4>
                             <div class="overflow-x-auto"><table class="data-table"><thead><tr><th scope="col">Hora</th><th scope="col">Llevó</th><th scope="col">Empresa</th><th scope="col" class="num">Kilos</th></tr></thead><tbody id="res-dia-salieron"></tbody></table></div>
                         </section>
                         <section aria-labelledby="res-dia-mant-titulo" class="glass-panel min-w-0 rounded-2xl p-6">
-                            <h4 id="res-dia-mant-titulo" class="mb-3 text-sm font-semibold text-slate-200">Mantenimiento</h4>
+                            <h4 id="res-dia-mant-titulo" class="mb-3 text-base font-semibold text-slate-200">Mantenimiento</h4>
                             <div class="overflow-x-auto"><table class="data-table"><thead><tr><th scope="col">Hora</th><th scope="col">Equipo</th><th scope="col">Tarea</th><th scope="col">Quedó</th></tr></thead><tbody id="res-dia-mant"></tbody></table></div>
                         </section>
                         <section aria-labelledby="res-dia-sec-titulo" class="glass-panel min-w-0 rounded-2xl p-6">
-                            <h4 id="res-dia-sec-titulo" class="mb-3 text-sm font-semibold text-slate-200">Secadora</h4>
+                            <h4 id="res-dia-sec-titulo" class="mb-3 text-base font-semibold text-slate-200">Secadora</h4>
                             <div class="overflow-x-auto"><table class="data-table"><thead><tr><th scope="col">Hora</th><th scope="col" class="num">H. caliente</th><th scope="col" class="num">H. frío</th></tr></thead><tbody id="res-dia-secadora"></tbody></table></div>
                         </section>
                     </div>
@@ -1219,7 +1221,7 @@
                         <input type="text" id="planta-direccion" maxlength="120" class="field" placeholder="Opcional">
                     </div>
                 </div>
-                <p class="mt-2 text-[11px] text-slate-500">Se guardan en esta PC y se usan en todos los comprobantes.</p>
+                <p class="mt-2 text-xs text-slate-500">Se guardan en esta PC y se usan en todos los comprobantes.</p>
             </details>
         </div>
         <div class="grid grid-cols-2 gap-2 border-t border-slate-800 p-4 sm:grid-cols-4">
@@ -1228,7 +1230,7 @@
             <button type="button" id="comp-whatsapp" class="btn-sm py-2"><i data-lucide="message-circle" class="h-3.5 w-3.5"></i> WhatsApp</button>
             <button type="button" id="comp-correo" class="btn-sm py-2"><i data-lucide="mail" class="h-3.5 w-3.5"></i> Correo</button>
         </div>
-        <p id="comp-ayuda" class="px-5 pb-4 text-[11px] text-slate-500"><b>WhatsApp</b> y <b>Compartir</b> mandan el PDF: se abre el menú para compartir de la PC o el celular, y ahí se elige WhatsApp (o lo que quieras). Si el equipo no lo permite, se descarga el PDF y se abre WhatsApp para adjuntarlo. <b>Correo</b> abre el mensaje y descarga el PDF para adjuntarlo.</p>
+        <p id="comp-ayuda" class="px-5 pb-4 text-xs text-slate-500"><b>WhatsApp</b> y <b>Compartir</b> mandan el PDF: se abre el menú para compartir de la PC o el celular, y ahí se elige WhatsApp (o lo que quieras). Si el equipo no lo permite, se descarga el PDF y se abre WhatsApp para adjuntarlo. <b>Correo</b> abre el mensaje y descarga el PDF para adjuntarlo.</p>
     </dialog>
 
     <!-- Cuenta del dueño y copia en la nube (js/cuenta.js) -->
@@ -1301,12 +1303,38 @@
                         <button type="button" id="cuenta-salir-cancelar" class="btn-cancelar py-2 text-sm">Cancelar</button>
                     </div>
                 </form>
-                <p class="mt-4 text-[11px] text-slate-500">En la nube no se borra nada: lo que se borra en la app queda guardado como borrado. Si esta PC quedó desfasada, <button type="button" id="cuenta-bajar-todo" class="link-btn text-[11px]">volvé a bajar todo</button>.</p>
+                <p class="mt-4 text-xs text-slate-500">En la nube no se borra nada: lo que se borra en la app queda guardado como borrado. Si esta PC quedó desfasada, <button type="button" id="cuenta-bajar-todo" class="link-btn text-xs">volvé a bajar todo</button>.</p>
             </div>
         </div>
     </dialog>
 
-    <div id="toast-container" role="status" aria-live="polite" class="fixed right-5 bottom-5 z-50 flex flex-col gap-2.5"></div>
+    <div id="toast-container" role="status" aria-live="polite" class="fixed right-5 bottom-24 z-50 flex flex-col gap-2.5 lg:bottom-5"></div>
+
+    <!-- Consejo de la pantalla (2.32): aparece una vez por pantalla, hasta "Entendido" -->
+    <aside id="consejo" class="consejo" role="dialog" aria-modal="false" aria-labelledby="consejo-titulo" hidden>
+        <div class="flex items-start gap-3">
+            <span class="consejo-icono" aria-hidden="true"><i data-lucide="lightbulb" class="h-5 w-5"></i></span>
+            <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-brand-500">Consejo</p>
+                <h2 id="consejo-titulo" class="text-base font-semibold text-slate-100"></h2>
+            </div>
+            <button type="button" id="consejo-cerrar" class="btn-icon -mt-1 -mr-1" aria-label="Cerrar por ahora" title="Cerrar por ahora"><i data-lucide="x" class="h-4 w-4"></i></button>
+        </div>
+        <ul id="consejo-lista" class="mt-2.5 list-disc space-y-1.5 pl-5 text-sm leading-snug text-slate-300"></ul>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <button type="button" id="consejo-apagar" class="link-btn text-xs">No mostrar más consejos</button>
+            <button type="button" id="consejo-ok" class="btn w-auto bg-brand-500 px-5 py-2 text-sm text-slate-900 hover:bg-brand-400">Entendido</button>
+        </div>
+    </aside>
+
+    <!-- Barra de abajo en el celular y la tablet (2.32): lo más usado a mano; "Más" abre el menú -->
+    <nav id="barra-abajo" class="barra-abajo" aria-label="Accesos rápidos">
+        <button type="button" data-ir-abajo="inicio"><i data-lucide="house" class="h-5 w-5"></i><span>Inicio</span></button>
+        <button type="button" data-ir-abajo="recepcion"><i data-lucide="truck" class="h-5 w-5"></i><span>Recepción</span></button>
+        <button type="button" data-ir-abajo="mantenimiento"><i data-lucide="wrench" class="h-5 w-5"></i><span>Mantenimiento</span></button>
+        <button type="button" data-ir-abajo="resumen"><i data-lucide="chart-column" class="h-5 w-5"></i><span>Resumen</span></button>
+        <button type="button" id="barra-mas" aria-controls="menu-lateral"><i data-lucide="menu" class="h-5 w-5"></i><span>Más</span></button>
+    </nav>
 
 </body>
 </html>
