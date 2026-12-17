@@ -1,0 +1,335 @@
+/*
+ * Fuente de estilos de Gestión Aceitera (Tailwind CSS v4).
+ * NO editar app/css/styles.css a mano: se genera con `npm run build:css`.
+ */
+@import "tailwindcss";
+
+/* Letra: IBM Plex Sans (licencia SIL OFL, ver app/fonts/). Va adentro de la app para
+   que se vea igual en todas las PC, sin internet. En el archivo único se mete adentro
+   del HTML (scripts/empaquetar.mjs). */
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/ibm-plex-sans-latin-700-normal.woff2") format("woff2"); }
+
+@theme {
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+
+  /* 2.32: los textos chicos (subtítulos, detalles) un poco más grandes: 13 px en vez de 12 */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.15 / 0.8125);
+
+  /* Color de marca (ámbar). Cambiar acá cambia toda la app. */
+  --color-brand-300: #fcd34d;
+  --color-brand-400: #fbbf24;
+  --color-brand-500: #f59e0b;
+  --color-brand-600: #d97706;
+  --color-brand-900: #78350f;
+
+
+  --animate-fade-in: fade-in 0.3s ease-in-out;
+  --animate-slide-in: slide-in 0.3s ease-out forwards;
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(5px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateX(100%); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+}
+
+@layer base {
+  /* Colores de los gráficos (validados para daltonismo sobre el fondo oscuro de la app).
+     Van en :root y no en @theme porque se usan desde JS, no desde clases. */
+  :root {
+    --color-viz-producido: #d97706;
+    --color-viz-despachado: #8b5cf6;
+    --color-viz-soja: #cbd5e1;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--color-slate-700); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-brand-400); }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-400);
+    outline-offset: 2px;
+  }
+
+  :root { color-scheme: dark; }
+}
+
+@layer components {
+  /* Paneles: fondo sólido y sin desenfoque, así todo se lee nítido */
+  .glass-panel {
+    background: rgb(12 19 36);
+    border: 1px solid rgb(51 65 85 / 0.6);
+  }
+  .glow-text { text-shadow: none; }
+
+  /* Navegación lateral */
+  .nav-item {
+    @apply flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all hover:bg-slate-800/50 hover:text-slate-200;
+  }
+  .nav-item[aria-current="page"] {
+    background: rgb(245 158 11 / 0.1);
+    border-right: 3px solid var(--color-brand-400);
+    color: var(--color-brand-400);
+  }
+  .nav-group {
+    @apply mt-6 mb-2 px-3 text-xs font-medium text-slate-500;
+  }
+
+  /* Formularios */
+  .field-label { @apply mb-1 block text-slate-400; }
+  .field {
+    @apply w-full rounded-lg border border-slate-700 bg-slate-900/50 px-3 py-2 text-slate-200 outline-hidden placeholder:text-slate-500 focus:border-brand-500;
+  }
+  .field-hint { @apply mt-1 text-xs text-slate-500; }
+
+  /* Botones */
+  .btn {
+    @apply flex w-full items-center justify-center gap-2 rounded-lg py-2.5 font-bold transition-colors;
+  }
+  .btn-cancelar {
+    @apply rounded-lg border border-slate-600 px-4 py-2.5 font-semibold text-slate-300 transition-colors hover:bg-slate-800 hover:text-white;
+  }
+  .link-btn {
+    @apply font-semibold text-brand-400 underline-offset-2 hover:text-brand-300 hover:underline;
+  }
+  .btn-sm {
+    @apply flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/50 px-2 py-1.5 text-[11px] font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white;
+  }
+
+  /* Tablas */
+  /* relative: así los textos solo para lectores de pantalla (sr-only) no agrandan la página */
+  .data-table { @apply relative w-full text-left text-sm whitespace-nowrap tabular-nums; }
+  .data-table thead { @apply border-b border-slate-800 text-slate-400; }
+  .data-table th { @apply pb-2.5 pr-4 text-xs font-medium text-slate-500; }
+  .data-table tbody { @apply divide-y divide-slate-800/50 text-slate-300; }
+  .data-table tbody tr { @apply transition-colors hover:bg-slate-800/30; }
+  .data-table td { @apply py-2.5 pr-4; }
+  .data-table td.num, .data-table th.num { @apply text-right tabular-nums; }
+  .data-table td.empty { @apply py-6 text-center text-slate-500 italic; }
+  .table-caption { @apply mt-3 text-xs text-slate-500; }
+  /* Los botones de la fila quedan siempre a la vista aunque la tabla tenga scroll horizontal */
+  .data-table td.acciones { @apply sticky right-0 bg-slate-900 py-1.5 pr-0 pl-2 text-right; }
+  .data-table tr.fila-editando { @apply bg-brand-500/10; }
+  .data-table tfoot { @apply border-t border-slate-700 font-semibold text-slate-200; }
+  .data-table tfoot td { @apply pt-3; }
+
+  /* Aceite por turno: tarjetas de los turnos de hoy y botón para cargar lo que falta */
+  .turno-card { @apply flex min-w-0 flex-col gap-1 rounded-xl border border-l-4 border-slate-800 bg-slate-900/60 p-4; }
+  .btn-falta {
+    @apply inline-flex items-center gap-1 rounded-md border border-amber-400/50 bg-amber-400/10 px-2 py-1 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-400/20;
+  }
+  .btn-falta-neutro { @apply border-slate-600 bg-transparent text-slate-300 hover:bg-slate-800; }
+
+  /* Botones de fila (editar / borrar) */
+  .btn-icon {
+    @apply ml-1 inline-flex h-7 min-w-7 items-center justify-center rounded-md border border-transparent px-1.5 text-slate-500 transition-colors hover:border-slate-700 hover:bg-slate-800 hover:text-slate-200;
+  }
+  .btn-icon-borrar:hover { @apply text-red-400; }
+  .btn-icon-extra { @apply text-sky-400 hover:text-sky-200; }
+  .data-table tr.fila-pendiente { @apply bg-sky-500/5; }
+  .btn-icon.confirmar { @apply border-red-500/60 bg-red-500/15 text-[11px] font-bold text-red-300; }
+
+  /* Formulario en modo edición */
+  .glass-panel.editando { @apply ring-2 ring-brand-500/60; }
+
+  /* Etiquetas de estado */
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap;
+  }
+
+  /* Selector segmentado (períodos, pestañas, filtros) */
+  .seg {
+    @apply rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-1.5 text-xs font-semibold text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-200;
+  }
+  .seg[aria-pressed="true"], .seg[aria-selected="true"] {
+    @apply border-brand-500/60 bg-brand-500/15 text-brand-300;
+  }
+
+  /* Bordes de estado (tarjetas de turnos) */
+  .estado-operativo     { @apply border-l-emerald-500; }
+  .estado-observaciones { @apply border-l-amber-400; }
+  .estado-fuera         { @apply border-l-red-500 bg-red-950/30; }
+  .estado-sin           { @apply border-l-slate-600; }
+  .chip-operativo     { @apply border-emerald-500/50 bg-emerald-500/10 text-emerald-300; }
+  .chip-observaciones { @apply border-amber-400/50 bg-amber-400/10 text-amber-300; }
+  .chip-fuera         { @apply border-red-500/60 bg-red-500/15 text-red-300; }
+  .chip-sin           { @apply border-slate-600 bg-transparent text-slate-400; }
+
+  /* Diálogo */
+  .dialogo {
+    @apply m-auto w-full max-w-2xl rounded-2xl border border-slate-700 bg-slate-900 p-0 text-slate-200 shadow-2xl shadow-black/60;
+  }
+  /* Detrás de un diálogo la página solo se oscurece (sin desenfocar) */
+  .dialogo::backdrop { background: rgb(2 6 23 / 0.7); }
+
+  /* Gráficos */
+  .viz-grilla { stroke: var(--color-slate-800); stroke-width: 1; }
+  .viz-base { stroke: var(--color-slate-600); stroke-width: 1; }
+  .viz-eje { fill: var(--color-slate-500); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .viz-promedio { stroke: var(--color-slate-400); stroke-width: 1.25; stroke-dasharray: 4 3; }
+  .viz-promedio-texto { fill: var(--color-slate-300); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--color-slate-950); stroke-width: 3px; stroke-linejoin: round; }
+
+  .viz-valor { fill: var(--color-slate-200); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .viz-guia { stroke: var(--color-slate-500); stroke-width: 1; }
+  .viz-anillo { stroke: var(--color-slate-900); stroke-width: 2; }
+  .viz-resaltado { fill: rgb(148 163 184 / 0.08); }
+  .viz-zona { outline: none; }
+  .viz-zona:focus-visible { stroke: var(--color-brand-400); stroke-width: 1; }
+  .viz-tooltip {
+    @apply pointer-events-none absolute -top-2 z-10 min-w-36 -translate-y-full rounded-lg border border-slate-700 bg-slate-950/95 px-3 py-2 shadow-xl shadow-black/50;
+  }
+
+  /* Vistas */
+  .view:not([hidden]) { @apply animate-fade-in; }
+
+  /* Notificaciones */
+  .toast {
+    @apply flex animate-slide-in items-center gap-4 rounded-md border-l-4 border-brand-400 bg-slate-800 px-5 py-3 text-sm text-white shadow-lg shadow-black/50 transition-opacity duration-300;
+  }
+  .toast-accion {
+    @apply rounded-md border border-slate-600 px-2.5 py-1 text-xs font-bold text-brand-300 hover:bg-slate-700;
+  }
+  .toast-error { @apply border-red-500; }
+  .toast-ok { @apply border-emerald-400; }
+  .toast-aviso { @apply border-amber-400 bg-amber-950; }
+
+  /* Stock de repuestos */
+  .nav-badge {
+    @apply ml-auto min-w-5 rounded-full bg-amber-400 px-1.5 py-0.5 text-center text-[10px] leading-tight font-black text-slate-950 tabular-nums;
+  }
+  .nav-badge.nav-badge-sin { @apply bg-red-500 text-white; }
+  .stock-card { @apply flex min-w-0 items-center justify-between gap-3 rounded-xl border border-l-4 border-slate-800 bg-slate-900/60 p-3; }
+  .stock-card.stock-bajo { @apply border-l-amber-400; }
+  .stock-card.stock-sin { @apply border-l-red-500 bg-red-950/30; }
+  .data-table tr.fila-stock-sin { @apply bg-red-500/5; }
+  .uso-fila { @apply space-y-1.5 rounded-lg border border-slate-800 bg-slate-950/40 p-2; }
+
+  /* Tilde del mantenimiento de la semana */
+  .check-equipo { @apply h-4 w-4 shrink-0 cursor-pointer rounded accent-emerald-500; }
+
+  /* Mantenimiento en curso (2.31): partes de la línea y prensas en recuadros */
+  .mant-grupo + .mant-grupo { @apply mt-2.5; }
+  .mant-grupo-titulo { @apply mb-1 px-2 text-sm font-medium text-slate-500; }
+  .prensa-recuadro { @apply flex cursor-pointer flex-col gap-0.5 rounded-lg border border-slate-800 px-2.5 py-2 text-slate-300 hover:border-slate-600; }
+  .prensa-recuadro.hecho { @apply border-emerald-500/50 bg-emerald-500/5 text-slate-100; }
+  .prensa-recuadro.pendiente { @apply border-amber-400/50; }
+
+  /* Fotos de los mantenimientos (2.31) */
+  .foto-boton { @apply inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-700 px-1.5 py-0.5 text-xs font-semibold text-slate-300 hover:border-brand-500 hover:text-brand-300; }
+  .foto-miniatura { @apply block aspect-square w-full overflow-hidden rounded-lg border border-slate-700 bg-slate-950; }
+  .foto-miniatura img { @apply h-full w-full object-cover; }
+  .foto-quitar { @apply absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full border border-slate-600 bg-slate-900 text-slate-300 hover:text-rose-400; }
+
+  /* "Ver más" (2.31): lo que no hace falta ver siempre queda plegado */
+  .ver-mas > summary { @apply inline-flex cursor-pointer list-none items-center gap-1.5 rounded text-sm font-semibold text-brand-400 select-none hover:text-brand-300 focus-visible:outline-2 focus-visible:outline-brand-500; }
+  .ver-mas > summary::-webkit-details-marker { display: none; }
+  .ver-mas > summary::before { content: ""; @apply inline-block h-1.5 w-1.5 -translate-y-px rotate-45 border-r-2 border-b-2 border-current transition-transform; }
+  .ver-mas[open] > summary::before { @apply translate-y-px -rotate-135; }
+  .ver-mas > summary [data-mas]::after { content: attr(data-mas); }
+  .ver-mas[open] > summary [data-mas]::after { content: attr(data-menos); }
+  .ver-mas-cuerpo { @apply mt-2 text-sm leading-relaxed text-slate-400; }
+
+  /* Consejo de la pantalla (2.32) */
+  .consejo { @apply fixed right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-3 z-40 rounded-2xl border border-slate-700 border-l-4 border-l-brand-500 bg-slate-900 p-4 shadow-2xl sm:left-auto sm:w-[26rem] lg:right-6 lg:bottom-6; }
+  .consejo-icono { @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-brand-500; }
+
+  /* Barra de abajo en el celular y la tablet (2.32) */
+  .barra-abajo { @apply fixed inset-x-0 bottom-0 z-30 grid grid-cols-[repeat(4,minmax(0,1fr))_3.5rem] border-t border-slate-800 bg-slate-950 pb-[env(safe-area-inset-bottom)] lg:hidden; }
+  .barra-abajo > button { @apply flex min-w-0 flex-col items-center justify-center gap-1 px-0.5 pt-2 pb-2.5 text-[11px] leading-none font-medium text-slate-400 hover:text-slate-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500; }
+  .barra-abajo > button > span { @apply max-w-full truncate; }
+  .barra-abajo > button[aria-current="page"] { @apply text-brand-400; }
+  .barra-abajo > button[aria-current="page"] > svg { @apply text-brand-500; }
+
+  /* Menú del modo de color (2.31) */
+  .tema-menu { @apply absolute top-full right-0 z-30 mt-2 w-72 rounded-xl border border-slate-700 bg-slate-900 p-1.5 shadow-xl; }
+  .tema-menu [data-tema-elegir] { @apply flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-200 hover:bg-slate-800/70 focus-visible:outline-2 focus-visible:outline-brand-500; }
+  .tema-menu [data-tema-elegir] > svg { @apply mt-0.5 shrink-0 text-slate-400; }
+  .tema-menu [aria-checked="true"] { @apply bg-brand-500/10 ring-1 ring-brand-500/60; }
+  .tema-menu [aria-checked="true"] > svg { @apply text-brand-400; }
+
+  /* Resumen (2.30.1): qué entró → qué se produjo → qué salió, en tres columnas */
+  .flujo { @apply grid grid-cols-1 md:grid-cols-3; }
+  .flujo-col { @apply relative min-w-0 border-t border-slate-800 px-6 py-5 first:border-t-0 md:border-t-0 md:border-l md:first:border-l-0; }
+  /* Flechita entre columnas: el orden es el camino de la soja */
+  .flujo-col + .flujo-col::before {
+    @apply absolute top-5 -left-3 hidden h-6 w-6 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-xs text-slate-400 md:flex;
+    content: "→";
+  }
+  .flujo-titulo { @apply mb-3 flex items-center text-base font-semibold text-slate-200; }
+  .flujo-dato + .flujo-dato { @apply mt-4; }
+  .flujo-numero { @apply text-2xl leading-tight font-semibold text-slate-50 tabular-nums; }
+  .flujo-que { @apply text-base font-normal text-slate-400; }
+  .flujo-detalle { @apply mt-0.5 text-sm text-slate-400; }
+  .flujo-variacion { @apply mt-1 text-xs font-medium text-slate-400; }
+  .flujo-variacion.sube { @apply text-emerald-400; }
+  .flujo-variacion.baja { @apply text-rose-400; }
+  /* Resumen del mes (2.31): una fila por parte, con sus números a la izquierda y su gráfico */
+  .res-fila { @apply grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)]; }
+  .res-fila > .flujo-col { @apply border-b border-slate-800 lg:border-r lg:border-b-0; }
+  .res-fila-grafico { @apply min-w-0 px-6 pt-4 pb-5; }
+  .res-paso { @apply mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-800 text-[11px] font-bold text-slate-300; }
+  .tabla-mes > summary::-webkit-details-marker { display: none; }
+  .ver-mas-texto { @apply inline-flex items-center gap-1.5 text-sm font-semibold text-brand-400; }
+  .ver-mas-texto::before { content: ""; @apply inline-block h-1.5 w-1.5 -translate-y-px rotate-45 border-r-2 border-b-2 border-current; }
+  details[open] > summary .ver-mas-texto::before { @apply translate-y-px -rotate-135; }
+  .ver-mas-texto::after { content: attr(data-mas); }
+  details[open] > summary .ver-mas-texto::after { content: attr(data-menos); }
+  .data-table .fila-grupo th { @apply pt-4 pb-1.5 text-sm font-medium text-slate-500; }
+  .dia-btn { @apply font-medium text-slate-200 underline-offset-2 hover:text-brand-300 hover:underline; }
+}
+
+/*
+ * Modo claro y Exterior (:root[data-tema="claro"|"exterior"]). La escala de colores se da vuelta sola
+ * (ver scripts/build-css.mjs); acá van los colores fijos que no son variables y
+ * los textos que tienen que seguir oscuros o blancos sobre un botón de color.
+ */
+:root:is([data-tema="claro"], [data-tema="exterior"]) body { background: #eef2f6; }
+:root:is([data-tema="claro"], [data-tema="exterior"]) .glass-panel {
+  background: #fff;
+  border-color: rgb(203 213 225 / 0.8);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+}
+:root:is([data-tema="claro"], [data-tema="exterior"]) .nav-item[aria-current="page"] { background: rgb(245 158 11 / 0.14); }
+:root:is([data-tema="claro"], [data-tema="exterior"]) .dialogo::backdrop { background: rgb(15 23 42 / 0.4); }
+:root:is([data-tema="claro"], [data-tema="exterior"]) { --color-viz-soja: #475569; }
+/* Textos blancos y casi negros: blancos pasan a oscuros, salvo en botones de color. */
+:root:is([data-tema="claro"], [data-tema="exterior"]) .text-white { color: #0f172a; }
+:root:is([data-tema="claro"], [data-tema="exterior"]) .hover\:text-white:hover,
+:root:is([data-tema="claro"], [data-tema="exterior"]) .btn-sm:hover,
+:root:is([data-tema="claro"], [data-tema="exterior"]) .btn-cancelar:hover,
+:root:is([data-tema="claro"], [data-tema="exterior"]) .toast { color: #0f172a; }
+:root:is([data-tema="claro"], [data-tema="exterior"]) .btn.text-white,
+:root:is([data-tema="claro"], [data-tema="exterior"]) .nav-badge-sin { color: #fff; }
+:root:is([data-tema="claro"], [data-tema="exterior"]) .text-slate-900 { color: #0f172a; }
+:root:is([data-tema="claro"], [data-tema="exterior"]) .text-slate-950 { color: #020617; }
+
+/*
+ * Exterior (2.31): para usar al sol. Sobre la paleta clara: letras un 12,5 % más
+ * grandes, un punto más gruesas y textos casi negros (los tonos del modo los pone
+ * scripts/build-css.mjs); bordes marcados para que se vean los recuadros.
+ */
+:root[data-tema="exterior"] { font-size: 112.5%; --color-viz-soja: #334155; }
+:root[data-tema="exterior"] body { background: #e2e8f0; font-weight: 500; }
+:root[data-tema="exterior"] .font-normal { font-weight: 500; }
+:root[data-tema="exterior"] :is(.font-medium, .field-label, .nav-item, .table-caption, .data-table td) { font-weight: 600; }
+:root[data-tema="exterior"] :is(.font-semibold, .font-bold, .font-black, h1, h2, h3, h4, th, .flujo-numero, .flujo-titulo, .chip, .btn, .btn-sm) { font-weight: 700; }
+:root[data-tema="exterior"] .glass-panel { border-color: #64748b; box-shadow: none; }
+:root[data-tema="exterior"] .data-table :is(th, td) { border-color: #94a3b8; }
+:root[data-tema="exterior"] .field { border-color: #475569; }
+:root[data-tema="exterior"] .text-white { color: #000; }
+:root:is([data-tema="claro"], [data-tema="exterior"]) .tema-menu { background: #fff; }
+:root:is([data-tema="claro"], [data-tema="exterior"]) :is(.consejo, .barra-abajo) { background: #fff; }
