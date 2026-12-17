@@ -27,7 +27,7 @@ async def main():
                 if await page.is_visible('#prueba-bienvenida'): await page.click('#prueba-bienvenida button:has-text("Empezar a probar")')
                 await page.click('#nav [data-view=resumen]'); await page.wait_for_timeout(400)
                 m = await page.evaluate(MEDIR)
-                check(f"{w}px {tema}: los 2 gráficos dentro de su recuadro", m['graficos'] == 2 and not m['fuera'], str(m['fuera'][:3]))
+                check(f"{w}px {tema}: los 3 gráficos dentro de su recuadro", m['graficos'] == 3 and not m['fuera'], str(m['fuera'][:3]))
                 check(f"{w}px {tema}: las fechas no se pisan", m['pisadas'] == 0, str(m['pisadas']))
                 # Cambiar el tamaño de la ventana: se redibujan y siguen entrando
                 await page.set_viewport_size({'width': w - 120, 'height': h}); await page.wait_for_timeout(400)

@@ -16,6 +16,7 @@
     <script src="js/config.js" defer></script>
     <script src="js/icons.js" defer></script>
     <script src="js/ui.js" defer></script>
+    <script src="js/fotos.js" defer></script>
     <script src="js/turnos.js" defer></script>
     <script src="js/planta.js" defer></script>
     <script src="js/store.js" defer></script>
@@ -56,7 +57,7 @@
             </div>
         </div>
 
-        <nav id="nav" aria-label="Secciones" class="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4 text-sm font-medium text-slate-400">
+        <nav id="nav" aria-label="Secciones" class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-4 text-sm font-medium text-slate-400">
             <button type="button" class="nav-item mt-2" data-view="inicio" aria-current="page">
                 <i data-lucide="house" class="h-4 w-4"></i> Inicio
             </button>
@@ -110,6 +111,7 @@
             </h2>
             <p id="datos-resumen" class="mt-1 text-[11px] text-slate-500">—</p>
             <p id="datos-backup" class="mt-0.5 text-[11px] text-slate-500">—</p>
+            <details id="datos-mas" class="ver-mas mt-2"><summary><span data-mas="Backup y nube" data-menos="Ocultar"></span></summary>
             <button type="button" id="btn-cuenta" class="mt-3 flex w-full items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/50 px-2.5 py-2 text-left transition hover:bg-slate-800" aria-haspopup="dialog">
                 <i id="nube-icono" data-lucide="cloud-off" class="h-4 w-4 text-slate-400"></i>
                 <span class="min-w-0 flex-1">
@@ -125,6 +127,7 @@
                     <i data-lucide="upload" class="h-3.5 w-3.5"></i> Importar
                 </button>
             </div>
+            </details>
             <input type="file" id="input-backup" accept=".json,application/json" hidden>
         </section>
     </aside>
@@ -144,9 +147,17 @@
                 </h2>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-                <button type="button" id="btn-tema" class="btn-sm" aria-pressed="false">
-                    <i data-lucide="sun" class="h-3.5 w-3.5" data-tema-icono></i> <span data-tema-texto class="hidden xl:inline">Modo día</span>
-                </button>
+                <div class="relative">
+                    <button type="button" id="btn-tema" class="btn-sm" aria-haspopup="menu" aria-expanded="false" aria-controls="tema-menu">
+                        <i data-lucide="sun" class="h-3.5 w-3.5" data-tema-icono></i> <span data-tema-texto class="hidden xl:inline">Claro</span>
+                    </button>
+                    <div id="tema-menu" role="menu" aria-label="Modo de color" class="tema-menu" hidden>
+                        <p class="px-3 pt-1 pb-2 text-xs font-medium text-slate-500">Modo de color</p>
+                        <button type="button" role="menuitemradio" aria-checked="false" data-tema-elegir="claro"><i data-lucide="sun" class="h-4 w-4"></i><span><span class="block font-semibold">Claro</span><span class="block text-xs text-slate-500">Para la oficina</span></span></button>
+                        <button type="button" role="menuitemradio" aria-checked="false" data-tema-elegir="exterior"><i data-lucide="a-large-small" class="h-4 w-4"></i><span><span class="block font-semibold">Exterior</span><span class="block text-xs text-slate-500">Letras grandes y bien marcadas, para usar al sol</span></span></button>
+                        <button type="button" role="menuitemradio" aria-checked="false" data-tema-elegir="oscuro"><i data-lucide="moon" class="h-4 w-4"></i><span><span class="block font-semibold">Noche</span><span class="block text-xs text-slate-500">Fondo oscuro, para poca luz</span></span></button>
+                    </div>
+                </div>
                 <div class="hidden items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-slate-300 shadow-inner md:flex">
                     <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" aria-hidden="true"></span>
                     <span id="app-version" class="text-xs font-medium">v—</span>
@@ -164,7 +175,7 @@
                     <div class="glass-panel col-span-1 flex flex-wrap items-center justify-between gap-6 rounded-2xl border-brand-500/20 bg-linear-to-r from-brand-900/20 to-transparent p-6 lg:col-span-3">
                         <div>
                             <h3 class="text-lg font-bold text-slate-200">Soja ingresada hoy</h3>
-                            <p class="mt-1 text-xs text-slate-400">Camiones de hoy con carga "Soja" y su humedad promedio, ponderada por los kg de cada camión.</p>
+                            <details class="ver-mas mt-1"><summary><span data-mas="Cómo se calcula" data-menos="Ocultar"></span></summary><p class="ver-mas-cuerpo">Camiones de hoy con carga "Soja" y su humedad promedio, ponderada por los kg de cada camión.</p></details>
                         </div>
                         <div class="flex flex-wrap items-end gap-8 text-right">
                             <div>
@@ -186,7 +197,7 @@
                     <div id="rec-en-planta" class="glass-panel col-span-1 rounded-2xl p-5 ring-1 ring-sky-400/40 lg:col-span-3" aria-labelledby="rec-en-planta-titulo" hidden>
                         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                             <h3 class="flex items-center gap-2 font-semibold text-sky-300"><i data-lucide="truck" class="h-4 w-4"></i> <span id="rec-en-planta-titulo">Camiones en planta</span></h3>
-                            <p class="text-[11px] text-slate-500">Cada camión tiene su ficha: cada vez que pasa por la balanza, escribí el peso en su viaje. Con <b>+ Agregar viaje</b> se suma otro escalón; después del último viaje, <b>Terminar</b> saca el PDF con todos.</p>
+                            <details class="ver-mas"><summary><span data-mas="Cómo se usa" data-menos="Ocultar"></span></summary><p class="ver-mas-cuerpo">Cada camión tiene su ficha: cada vez que pasa por la balanza, escribí el peso en su viaje. Con <b>+ Agregar viaje</b> se suma otro escalón; después del último viaje, <b>Terminar</b> saca el PDF con todos.</p></details>
                         </div>
                         <ul id="rec-en-planta-lista" class="mt-3 grid grid-cols-1 gap-4 empty:hidden xl:grid-cols-2"></ul>
                         <div id="rec-pesados" class="mt-5" hidden>
@@ -199,11 +210,12 @@
                     <div class="glass-panel col-span-1 rounded-2xl p-6">
                         <h3 class="mb-4 flex items-center gap-2 font-semibold text-brand-400"><i data-lucide="clipboard-list" class="h-4 w-4"></i> <span data-form-titulo>Nuevo camión</span></h3>
                         <form id="form-ingreso" class="space-y-4 text-sm" autocomplete="off">
+                            <details class="ver-mas -mt-2"><summary><span data-mas="Cómo se usa" data-menos="Ocultar"></span></summary><ul class="ver-mas-cuerpo list-disc space-y-1 pl-4"><li id="in-carga-ayuda">Solo la carga "Soja" cuenta como soja ingresada (total del día y humedad).</li><li>Dónde descarga: casi siempre al Silo 1; a la secadora si está secando (por la fosa). <b>No descarga</b>: camiones con otra carga o que no se vacían en la planta (no suman al silo ni a la soja ingresada).</li><li>Cargá el peso que tengas ahora (lleno o vacío): no hacen falta los dos. El camión queda en "Camiones en planta" con su ficha, y ahí se completa el resto.</li></ul></details>
                             <div>
                                 <label for="in-empresa" class="field-label">Nombre de la Empresa</label>
                                 <input type="text" id="in-empresa" required maxlength="120" class="field">
                             </div>
-                            <div class="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4">
+                            <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                                 <div>
                                     <label for="in-conductor" class="field-label">Nombre del Conductor</label>
                                     <input type="text" id="in-conductor" required maxlength="120" class="field">
@@ -216,7 +228,6 @@
                             <div>
                                 <label for="in-carga" class="field-label font-semibold text-brand-400">Carga / Qué transporta</label>
                                 <input type="text" id="in-carga" value="Soja" required maxlength="60" placeholder="Ej: Soja, Girasol, Insumos..." aria-describedby="in-carga-ayuda" class="field border-brand-500/50 bg-slate-900 text-slate-100 shadow-inner focus:border-brand-400">
-                                <p id="in-carga-ayuda" class="field-hint">Solo la carga "Soja" cuenta como soja ingresada (total del día y humedad).</p>
                             </div>
                             <div id="in-destino-campo">
                                 <p class="field-label">Dónde descarga</p>
@@ -225,7 +236,6 @@
                                     <button type="button" class="seg px-1 py-2" data-destino="secadora" aria-pressed="false"><i data-lucide="flame" class="h-3.5 w-3.5 shrink-0"></i> Secadora</button>
                                     <button type="button" class="seg px-1 py-2" data-destino="ninguno" aria-pressed="false"><i data-lucide="circle-x" class="h-3.5 w-3.5 shrink-0"></i> No descarga</button>
                                 </div>
-                                <p class="field-hint">Casi siempre al Silo 1; a la secadora si está secando (por la fosa). <b>No descarga</b>: camiones con otra carga o que no se vacían en la planta (no suman al silo ni a la soja ingresada).</p>
                             </div>
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
@@ -237,7 +247,6 @@
                                     <input type="number" id="in-tara" min="0" step="1" inputmode="numeric" placeholder="Vacío" class="field">
                                 </div>
                             </div>
-                            <p class="field-hint -mt-2">Cargá el peso que tengas ahora (lleno o vacío): no hacen falta los dos. El camión queda en "Camiones en planta" con su ficha, y ahí se completa el resto.</p>
                             <div>
                                 <label for="in-humedad" class="field-label">Humedad del camión (%) <span class="font-normal text-slate-500">· opcional</span></label>
                                 <input type="number" id="in-humedad" min="0" max="100" step="0.1" inputmode="decimal" aria-describedby="in-humedad-ayuda" class="field">
@@ -260,7 +269,7 @@
 
                     <div class="glass-panel col-span-1 flex flex-col overflow-hidden rounded-2xl p-6 lg:col-span-2">
                         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-                            <h3 class="font-semibold text-slate-200">Últimos Ingresos Registrados</h3>
+                            <h3 class="font-semibold text-slate-200">Últimos ingresos registrados</h3>
                             <button type="button" id="btn-informe-ingresos" class="btn-sm"><i data-lucide="file-text" class="h-3.5 w-3.5"></i> Informe por empresa (PDF)</button>
                         </div>
                         <div class="flex-1 overflow-x-auto">
@@ -783,15 +792,15 @@
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>
                                 <h3 id="semana-titulo" class="flex items-center gap-2 text-lg font-bold text-slate-200"><i data-lucide="clipboard-check" class="h-5 w-5 text-emerald-400"></i> Mantenimiento en curso</h3>
-                                <p class="mt-1 text-xs text-slate-400">1. Tildá cada equipo al que se le hizo el mantenimiento. 2. Anotá abajo lo que se usó (<strong class="text-slate-300">Qué se usó</strong>). 3. Al final, tocá <strong class="text-slate-300">Terminar mantenimiento</strong>: queda guardado y los tildes vuelven a cero para la próxima.</p>
+                                <details class="ver-mas mt-1"><summary><span data-mas="Cómo se usa" data-menos="Ocultar"></span></summary><p class="ver-mas-cuerpo">1. Tildá cada equipo al que se le hizo el mantenimiento. 2. Anotá abajo lo que se usó (<strong class="text-slate-300">Qué se usó</strong>). 3. Al final, tocá <strong class="text-slate-300">Terminar mantenimiento</strong>: queda guardado y los tildes vuelven a cero para la próxima.</p></details>
                                 <p id="semana-rango" class="mt-1 text-xs font-semibold text-slate-300" aria-live="polite"></p>
                             </div>
                         </div>
                         <p id="mant-sin-terminar" class="mt-3 flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200" hidden></p>
-                        <div class="mt-4 flex items-center gap-3">
-                            <div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-800" aria-hidden="true"><div id="semana-barra" class="h-full rounded-full bg-emerald-500 transition-all"></div></div>
+                        <div class="mt-4 flex flex-wrap items-center gap-3">
+                            <div class="h-2 min-w-32 flex-1 overflow-hidden rounded-full bg-slate-800" aria-hidden="true"><div id="semana-barra" class="h-full rounded-full bg-emerald-500 transition-all"></div></div>
                             <p id="semana-total" class="text-sm font-bold text-emerald-300 tabular-nums"></p>
-                            <button type="button" id="mant-terminar" class="btn w-auto shrink-0 bg-emerald-500 px-4 py-2.5 text-sm text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"><i data-lucide="flag" class="h-4 w-4"></i> Terminar mantenimiento</button>
+                            <button type="button" id="mant-terminar" class="btn w-auto max-w-full shrink-0 whitespace-normal bg-emerald-500 px-4 py-2.5 text-sm text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"><i data-lucide="flag" class="h-4 w-4"></i> Terminar mantenimiento</button>
                         </div>
                         <div id="semana-lugares" class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
                         <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3">
@@ -802,15 +811,16 @@
                             <button type="button" id="semana-anotar" class="btn-sm shrink-0"><i data-lucide="plus" class="h-3.5 w-3.5"></i> Anotar repuestos del mantenimiento</button>
                         </div>
                         <div id="mant-partes-caja" class="mt-5" hidden>
-                            <p class="mb-1.5 text-xs font-medium text-slate-500">Mantenimientos terminados</p>
+                            <p class="mb-1.5 text-xs font-medium text-slate-500">Último mantenimiento terminado</p>
                             <ul id="mant-partes" class="divide-y divide-slate-800 rounded-xl border border-slate-800"></ul>
+                            <button type="button" id="mant-partes-mas" class="link-btn mt-2 text-xs" hidden></button>
                         </div>
                     </div>
 
                     <!-- 2. Qué se usó -->
                     <div class="glass-panel col-span-1 h-fit rounded-2xl p-6">
                         <h3 class="mb-1 flex items-center gap-2 font-semibold text-slate-200"><i data-lucide="package-minus" class="h-4 w-4 text-brand-400"></i> <span data-form-titulo>Qué se usó</span></h3>
-                        <p class="mb-4 text-xs text-slate-400">Aceite, grasa y repuestos que se usaron. Salen del stock solos.</p>
+                        <p class="mb-4 text-xs text-slate-400">Aceite, grasa y repuestos que se usaron (salen del stock solos), y fotos si querés.</p>
                         <form id="form-mantenimiento" class="space-y-4 text-sm" autocomplete="off">
                             <div>
                                 <div class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2" role="group" aria-label="Para qué se usó">
@@ -856,6 +866,13 @@
                                     <label for="mant-obs" class="field-label">Observaciones</label>
                                     <input type="text" id="mant-obs" maxlength="500" placeholder="Opcional" class="field">
                                 </div>
+                            </div>
+                            <div id="mant-fotos-campo">
+                                <p class="field-label">Fotos <span class="font-normal text-slate-500">(opcional, hasta 3)</span></p>
+                                <ul id="mant-fotos" class="mb-2 grid grid-cols-3 gap-2 empty:hidden" aria-label="Fotos de este mantenimiento"></ul>
+                                <button type="button" id="mant-fotos-agregar" class="btn-sm"><i data-lucide="camera" class="h-3.5 w-3.5"></i> <span>Agregar foto</span></button>
+                                <input type="file" id="mant-fotos-input" accept="image/*" multiple hidden>
+                                <p class="field-hint">Del celular se puede sacar en el momento. Se achican solas para que no ocupen lugar.</p>
                             </div>
                             <div data-campo-fecha hidden>
                                 <label for="mant-fecha" class="field-label">Fecha y hora del registro</label>
@@ -1069,40 +1086,34 @@
                         <h3 class="flex flex-wrap items-center gap-3 text-2xl font-semibold text-white"><span id="res-mes-titulo"></span><span id="res-mes-curso" class="chip chip-sin" hidden>Mes en curso</span></h3>
                         <p id="res-mes-periodo" class="mt-1 text-sm text-slate-400"></p>
                     </header>
-                    <section id="res-mes-kpis" aria-label="Totales del mes" class="flujo glass-panel mb-6 rounded-2xl"></section>
-                    <div class="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
-                        <div class="glass-panel min-w-0 rounded-2xl p-6">
-                            <h4 class="mb-4 text-sm font-semibold text-slate-200">Soja que entró, por día <span class="font-normal text-slate-500">(kg)</span></h4>
-                            <div id="res-graf-soja"></div>
+                    <!-- 2.31: cada parte con su gráfico al lado (los números no quedan sueltos) -->
+                    <div id="res-mes-kpis" class="mb-6 space-y-4" aria-label="Totales del mes"></div>
+                    <details id="res-tabla" class="tabla-mes glass-panel rounded-2xl">
+                        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-6 py-4">
+                            <span class="text-sm font-semibold text-slate-200">Día por día, en una tabla</span>
+                            <span class="ver-mas-texto" data-mas="Ver más" data-menos="Ver menos"></span>
+                        </summary>
+                        <div class="px-6 pb-6">
+                            <p class="mb-3 text-xs text-slate-500">Tocá un día para ver el detalle.</p>
+                            <div class="overflow-x-auto">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Día</th>
+                                            <th scope="col" class="num">Soja que entró</th>
+                                            <th scope="col" class="num">Aceite producido</th>
+                                            <th scope="col" class="num">Expeller producido</th>
+                                            <th scope="col" class="num">Expeller que salió</th>
+                                            <th scope="col" class="num">Aceite que salió</th>
+                                            <th scope="col" class="num">Humedad</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbody-resumen"></tbody>
+                                    <tfoot id="res-mes-total"></tfoot>
+                                </table>
+                            </div>
                         </div>
-                        <div class="glass-panel min-w-0 rounded-2xl p-6">
-                            <h4 class="mb-4 text-sm font-semibold text-slate-200">Aceite producido, por día <span class="font-normal text-slate-500">(litros)</span></h4>
-                            <div id="res-graf-aceite"></div>
-                        </div>
-                    </div>
-                    <section aria-labelledby="res-tabla-titulo" class="glass-panel rounded-2xl p-6">
-                        <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                            <h4 id="res-tabla-titulo" class="text-sm font-semibold text-slate-200">Día por día</h4>
-                            <p class="text-xs text-slate-500">Tocá un día para ver el detalle.</p>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="data-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Día</th>
-                                        <th scope="col" class="num">Soja que entró</th>
-                                        <th scope="col" class="num">Aceite producido</th>
-                                        <th scope="col" class="num">Expeller producido</th>
-                                        <th scope="col" class="num">Expeller que salió</th>
-                                        <th scope="col" class="num">Aceite que salió</th>
-                                        <th scope="col" class="num">Humedad</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tbody-resumen"></tbody>
-                                <tfoot id="res-mes-total"></tfoot>
-                            </table>
-                        </div>
-                    </section>
+                    </details>
                 </div>
 
                 <!-- Por día (2.30.1: lo mismo que el mes, y una tabla por cosa) -->
@@ -1143,6 +1154,22 @@
          3. NOTIFICACIONES (fuera del flujo; los lectores de pantalla las anuncian)
          ============================================================ -->
     <!-- Comprobante de pesada e informe por empresa en PDF (js/comprobantes.js) -->
+    <!-- Visor de fotos (2.31) -->
+    <dialog id="foto-dialogo" class="dialogo max-w-4xl" aria-labelledby="foto-titulo">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-800 px-5 py-3">
+            <div class="min-w-0">
+                <h3 id="foto-titulo" class="truncate font-semibold text-slate-100">Foto</h3>
+                <p id="foto-cuenta" class="text-xs text-slate-500"></p>
+            </div>
+            <button type="button" id="foto-cerrar" class="btn-icon" aria-label="Cerrar"><i data-lucide="x" class="h-4 w-4"></i></button>
+        </div>
+        <div class="relative flex items-center justify-center bg-slate-950 p-2">
+            <img id="foto-grande" alt="" class="max-h-[75vh] w-auto max-w-full rounded-lg object-contain">
+            <button type="button" data-foto-mover="-1" class="btn-icon absolute top-1/2 left-3 -translate-y-1/2 bg-slate-900/80" aria-label="Foto anterior" hidden><i data-lucide="chevron-left" class="h-5 w-5"></i></button>
+            <button type="button" data-foto-mover="1" class="btn-icon absolute top-1/2 right-3 -translate-y-1/2 bg-slate-900/80" aria-label="Foto siguiente" hidden><i data-lucide="chevron-right" class="h-5 w-5"></i></button>
+        </div>
+    </dialog>
+
     <dialog id="comp-dialogo" class="dialogo max-w-lg" aria-labelledby="comp-titulo">
         <div class="flex items-start justify-between gap-4 border-b border-slate-800 p-5">
             <div>

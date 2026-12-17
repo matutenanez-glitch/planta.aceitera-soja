@@ -341,7 +341,7 @@
     ]);
   }
 
-  const MAX_TERMINADAS = 6;
+  const MAX_TERMINADAS = 3;
   let verTodas = false;
 
   function dibujarEnPlanta() {

@@ -54,7 +54,7 @@ async def main():
         check("tildar guarda 'Mantenimiento hecho' con la fecha de hoy", r['equipoId'] == 'L1-PRENSA-1' and r['rutina'] is True and r['tarea'] == 'Mantenimiento hecho' and r['fecha'].startswith('2026-11-25'), str(r))
         check("cuenta del lugar y total", await page.inner_text('#semana-lugares [data-lugar=L1] [data-cuenta]') == '1 de 13' and await page.inner_text('#semana-total') == '1 de 34 equipos')
         check("el tilde queda marcado y con foco (teclado)", await page.is_checked('[data-tilde="L1-PRENSA-1"]') and await page.evaluate("document.activeElement.dataset.tilde") == 'L1-PRENSA-1')
-        check("muestra el día en que se hizo", 'mié 25/11' in await page.inner_text('#semana-lugares [data-lugar=L1] li:first-child'))
+        check("muestra el día en que se hizo", 'mié 25/11' in await page.inner_text('#semana-lugares [data-lugar=L1] li:has([data-tilde="L1-PRENSA-1"])'))
         await page.keyboard.press('Space')
         await page.wait_for_timeout(100)
         check("destildar (con la barra espaciadora) lo borra", not any(x.get('rutina') for x in await mant()) and not await page.is_checked('[data-tilde="L1-PRENSA-1"]'))
@@ -128,6 +128,9 @@ async def main():
 
         # ---- Estado de equipos ----
         await page.click('#nav [data-view=equipos]')
+        await page.wait_for_timeout(150)
+        await page.evaluate("document.querySelectorAll('#eq-grupos details').forEach(d => d.open = true)")
+        await page.wait_for_timeout(100)
         await page.wait_for_timeout(150)
         fila = await page.eval_on_selector('#eq-grupos tr[data-equipo="L1-PRENSA-1"]', 'e=>[...e.children].map(c=>c.innerText)')
         check("estado de equipos: columna 'En curso'", fila[4] == 'Hecho · mié 25/11', str(fila))

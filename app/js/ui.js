@@ -171,8 +171,9 @@
       if (caption) {
         const partes = [];
         if (filas.length > SoyaCore.config.filasPorTabla) {
-          partes.push(el('span', { text: verTodos ? `Mostrando los ${fmt.entero(filas.length)} registros. ` : `Mostrando los últimos ${SoyaCore.config.filasPorTabla} de ${fmt.entero(filas.length)} registros. ` }));
-          const toggle = el('button', { className: 'link-btn', text: verTodos ? 'Ver solo los últimos' : 'Ver todos', attrs: { type: 'button' } });
+          // 2.31: se ven los últimos 5; el resto con "Ver más".
+          partes.push(el('span', { text: verTodos ? `Los ${fmt.entero(filas.length)} registros. ` : `Los últimos ${SoyaCore.config.filasPorTabla} de ${fmt.entero(filas.length)}. ` }));
+          const toggle = el('button', { className: 'link-btn', text: verTodos ? 'Ver menos' : `Ver más (${fmt.entero(filas.length - SoyaCore.config.filasPorTabla)})`, attrs: { type: 'button', 'aria-expanded': String(verTodos) } });
           toggle.addEventListener('click', () => { verTodos = !verTodos; dibujar(); });
           partes.push(toggle);
         } else if (filas.length > 0) {

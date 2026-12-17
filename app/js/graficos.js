@@ -1,7 +1,9 @@
 /*
  * Gráficos simples en SVG, sin librerías (la app funciona sin internet).
  *
- *   SoyaCore.graficos.columnas(contenedor, { categorias, series, unidad, alto })
+ *   SoyaCore.graficos.columnas(contenedor, { categorias, series, unidad, alto, formato, promedio })
+ *     formato  (opcional) fn(valor) → texto del tooltip ("45,5 tn")
+ *     promedio (opcional, 2.31) dibuja una línea punteada con su valor, para comparar los días
  *   SoyaCore.graficos.linea(contenedor,    { categorias, serie,  unidad, alto })
  *
  * categorias: [{ etiqueta: '08', titulo: 'Mié 08/10' }]
@@ -140,7 +142,7 @@
       const ancho = Math.min(24, Math.max((banda * 0.72 - (ns - 1) * sep) / ns, 1.5));
       const grupo = ancho * ns + (ns - 1) * sep;
       const Y = (v) => m.arr + alto - (v / max) * alto;
-      const fmtV = (v) => fmt.entero(v) + (unidad ? ' ' + unidad : '');
+      const fmtV = opts.formato || ((v) => fmt.entero(v) + (unidad ? ' ' + unidad : ''));
 
       const svg = s('svg', { viewBox: `0 0 ${W} ${alto + m.arr + m.aba}`, width: W, height: alto + m.arr + m.aba, class: 'block max-w-full', role: 'img', 'aria-label': opts.titulo || series.map((se) => se.nombre).join(' y ') });
       // grilla y eje Y
@@ -166,6 +168,13 @@
           svg.appendChild(columna(x0 + k * (ancho + sep), Y(v), ancho, h, se.color));
         });
       });
+
+      // Línea del promedio (2.31): punteada, con su valor arriba a la derecha
+      if (opts.promedio > 0 && opts.promedio <= max) {
+        const yp = Y(opts.promedio);
+        svg.appendChild(s('line', { x1: m.izq, x2: W - m.der, y1: yp, y2: yp, class: 'viz-promedio' }));
+        svg.appendChild(texto({ x: W - m.der, y: Math.max(yp - 5, m.arr + 9), 'text-anchor': 'end', class: 'viz-promedio-texto' }, `Promedio ${fmtV(opts.promedio)}`));
+      }
 
       // áreas de interacción (más grandes que la columna) + tooltip
       const marco = el('div', { className: 'relative' }, [svg]);

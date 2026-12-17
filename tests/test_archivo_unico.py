@@ -20,7 +20,7 @@ async def main():
         await page.evaluate(BORRAR_DATOS); await page.reload(); await page.wait_for_timeout(400)
         ver = 'v' + Path(ARCH).name.rsplit('-v', 1)[1].removesuffix('.html')
         check("abre y muestra la versión", await page.inner_text('#app-version') == ver, ver)
-        check("estilos aplicados (paneles sólidos, sin desenfoque)", await page.evaluate("(()=>{const c=getComputedStyle(document.querySelector('.glass-panel'));return c.backgroundColor==='rgb(12, 19, 36)'&&c.backdropFilter==='none'})()"))
+        check("estilos aplicados (paneles sólidos, sin desenfoque)", await page.evaluate("(()=>{const c=getComputedStyle(document.querySelector('.glass-panel'));return c.backgroundColor==='rgb(255, 255, 255)'&&c.backdropFilter==='none'})()"))
         check("íconos dibujados", await page.locator('#nav svg').count() >= 10)
         for v in ['inicio','recepcion','despacho','despachoAceite','silo','produccion','aceite','equipos','mantenimiento','stock','resumen']:
             await page.click(f'#nav [data-view={v}]'); await page.wait_for_timeout(120)
@@ -62,10 +62,11 @@ async def main():
         await page.click('#form-mantenimiento button[type=submit]'); await page.wait_for_timeout(150)
         hay = await page.evaluate("SoyaCore.views.stock.cantidad(SoyaCore.store.todos('stock')[0].id)")
         check("mantenimiento: tilde y aceite descontado del stock", hay == 18 and await page.is_checked('[data-tilde="L1-PRENSA-1"]'), str(hay))
-        await page.click('#nav [data-view=equipos]'); await page.wait_for_timeout(150)
+        await page.click('#nav [data-view=equipos]'); await page.wait_for_timeout(150); await page.evaluate("document.querySelectorAll('#eq-grupos details').forEach(d => d.open = true)"); await page.wait_for_timeout(100)
         check("estado de equipos refleja la semana", 'Hecho' in await page.inner_text('#eq-grupos tr[data-equipo="L1-PRENSA-1"]'))
         await page.click('#nav [data-view=resumen]'); await page.wait_for_timeout(150)
         async with page.expect_download() as d:
+            await page.evaluate("document.getElementById('datos-mas').open = true")  # 2.31: dentro de 'Backup y nube'
             await page.click('#btn-backup-exportar')
         dl = await d.value
         check("exporta el backup", dl.suggested_filename.startswith('gestion_aceitera_backup_'))

@@ -86,25 +86,51 @@
   }
 
   /** El silo dibujado: techo, cuerpo y tolva, lleno hasta su porcentaje, con la marca de "secar". */
+  /**
+   * Dibujo del silo (2.31, como los de la planta): techo cónico, cuerpo de chapa
+   * ondulada, tolva abajo y patas con riostras. Se llena desde la boca de la tolva
+   * hasta arriba del cuerpo; la línea celeste punteada es el % para empezar a secar.
+   */
   function dibujo(est, clase) {
     const id = `silo-forma-${++clips}`;
-    const forma = 'M14 46 L60 14 L106 46 L106 160 L60 196 L14 160 Z';
-    const s = svg('svg', { viewBox: '0 0 120 210', class: clase || 'h-56 w-auto', role: 'img', 'aria-label': `${cfg.nombre}: ${est.porcentaje != null ? fmt.entero(est.porcentaje) + '%' : toneladas(est.kg)}` });
+    // Lo que se puede llenar: cuerpo + tolva
+    const interior = 'M18 56 L122 56 L122 150 L77 184 L63 184 L18 150 Z';
+    const ARRIBA = 56; const ABAJO = 184; // alto que se llena: de la boca de la tolva al techo
+    const s = svg('svg', { viewBox: '0 0 140 230', class: clase || 'h-56 w-auto', role: 'img', 'aria-label': `${cfg.nombre}: ${est.porcentaje != null ? fmt.entero(est.porcentaje) + '%' : toneladas(est.kg)}` });
     const defs = svg('defs');
     const cp = svg('clipPath', { id });
-    cp.appendChild(svg('path', { d: forma }));
+    cp.appendChild(svg('path', { d: interior }));
     defs.appendChild(cp);
     s.appendChild(defs);
-    s.appendChild(svg('path', { d: forma, class: 'fill-slate-900 stroke-slate-500', 'stroke-width': '2' }));
-    // Cuánto se llena: del fondo de la tolva (196) al techo del cuerpo (46).
+    const linea = (x1, y1, x2, y2, clase2, ancho) => svg('line', { x1: String(x1), y1: String(y1), x2: String(x2), y2: String(y2), class: clase2, 'stroke-width': String(ancho || 1.5) });
+
+    // Patas y riostras (detrás de la tolva)
+    [linea(22, 150, 22, 222, 'stroke-slate-500', 3), linea(118, 150, 118, 222, 'stroke-slate-500', 3),
+      linea(46, 168, 46, 222, 'stroke-slate-600', 2), linea(94, 168, 94, 222, 'stroke-slate-600', 2),
+      linea(22, 196, 46, 220, 'stroke-slate-600', 1.2), linea(46, 196, 22, 220, 'stroke-slate-600', 1.2),
+      linea(94, 196, 118, 220, 'stroke-slate-600', 1.2), linea(118, 196, 94, 220, 'stroke-slate-600', 1.2),
+      linea(22, 196, 118, 196, 'stroke-slate-600', 1.2), linea(8, 223, 132, 223, 'stroke-slate-500', 1.5)].forEach((l) => s.appendChild(l));
+
+    // Fondo, lleno y chapa ondulada (todo recortado por la forma del silo)
+    s.appendChild(svg('path', { d: interior, class: 'fill-slate-900' }));
     const pct = est.porcentaje == null ? 0 : Math.min(100, Math.max(0, est.porcentaje));
-    const y = 196 - (150 * pct) / 100;
-    const lleno = svg('rect', { x: '0', y: String(y), width: '120', height: String(210 - y), 'clip-path': `url(#${id})`, class: est.lleno ? 'fill-red-500/70' : est.paraSecar ? 'fill-emerald-500/80' : 'fill-brand-500/80', 'data-silo-lleno': '' });
-    s.appendChild(lleno);
+    const y = ABAJO - ((ABAJO - ARRIBA) * pct) / 100;
+    s.appendChild(svg('rect', { x: '0', y: String(y), width: '140', height: String(230 - y), 'clip-path': `url(#${id})`, class: est.lleno ? 'fill-red-500/70' : est.paraSecar ? 'fill-emerald-500/80' : 'fill-brand-500/80', 'data-silo-lleno': '' }));
+    const chapa = svg('g', { 'clip-path': `url(#${id})`, class: 'stroke-slate-500/40', 'aria-hidden': 'true' });
+    for (let yy = ARRIBA + 7; yy < 150; yy += 7) chapa.appendChild(linea(18, yy, 122, yy, '', 1));
+    [44, 70, 96].forEach((x) => chapa.appendChild(linea(x, ARRIBA, x, 150, '', 0.8)));
+    s.appendChild(chapa);
     // Marca del % para empezar a secar
-    const yu = 196 - (150 * est.umbral) / 100;
-    s.appendChild(svg('line', { x1: '8', x2: '112', y1: String(yu), y2: String(yu), class: 'stroke-sky-300', 'stroke-width': '1.5', 'stroke-dasharray': '4 3' }));
-    s.appendChild(svg('path', { d: forma, fill: 'none', class: 'stroke-slate-400', 'stroke-width': '2.5' }));
+    const yu = ABAJO - ((ABAJO - ARRIBA) * est.umbral) / 100;
+    s.appendChild(linea(10, yu, 130, yu, 'stroke-sky-400', 1.5)).setAttribute('stroke-dasharray', '4 3');
+
+    // Contornos: cuerpo y tolva, techo cónico con su tapa y la boca de descarga
+    s.appendChild(svg('path', { d: interior, fill: 'none', class: 'stroke-slate-400', 'stroke-width': '2.5', 'stroke-linejoin': 'round' }));
+    s.appendChild(linea(18, 150, 122, 150, 'stroke-slate-400', 1.5));
+    s.appendChild(svg('path', { d: 'M12 57 L70 24 L128 57 Z', class: 'fill-slate-800 stroke-slate-400', 'stroke-width': '2.5', 'stroke-linejoin': 'round' }));
+    [[70, 24, 34, 57], [70, 24, 52, 57], [70, 24, 88, 57], [70, 24, 106, 57]].forEach(([a, b, c, d]) => s.appendChild(linea(a, b, c, d, 'stroke-slate-500/70', 0.8)));
+    s.appendChild(svg('rect', { x: '64', y: '16', width: '12', height: '9', rx: '1.5', class: 'fill-slate-800 stroke-slate-400', 'stroke-width': '2' }));
+    s.appendChild(svg('rect', { x: '64', y: '184', width: '12', height: '8', class: 'fill-slate-800 stroke-slate-400', 'stroke-width': '2' }));
     return s;
   }
 

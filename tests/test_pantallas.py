@@ -75,15 +75,17 @@ async def main():
             b = await p.chromium.launch()
 
             # ---------- Nada se sale, en cada pantalla y tamaño ----------
-            for ancho in (390, 820, 1024, 1366):
+            # 2.31: también en Exterior (letras más grandes) y en Noche
+            for tema, ancho in [('claro', 390), ('claro', 820), ('claro', 1024), ('claro', 1366), ('exterior', 390), ('exterior', 820), ('exterior', 1024), ('exterior', 1366), ('oscuro', 1366)]:
                 ctx, page, errs = await abrir(b, ancho)
+                await page.evaluate(f"SoyaCore.tema.poner('{tema}')"); await page.wait_for_timeout(100)
                 malos = {}
                 for v in VISTAS:
                     await page.evaluate(f"SoyaCore.navegar('{v}')"); await page.wait_for_timeout(200)
                     m = await page.evaluate(MEDIR)
                     if m['fuera'] or m['costado'] > 0: malos[v] = (m['costado'], m['fuera'][:3])
-                check(f"{ancho} px: ningún texto se sale y no hay barra de costado", not malos, str(malos)[:300])
-                check(f"{ancho} px: sin errores", not errs, str(errs[:2]))
+                check(f"{tema} {ancho} px: ningún texto se sale y no hay barra de costado", not malos, str(malos)[:300])
+                check(f"{tema} {ancho} px: sin errores", not errs, str(errs[:2]))
                 await ctx.close()
 
             # ---------- Menú en pantallas angostas ----------

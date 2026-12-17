@@ -30,7 +30,7 @@ async def main():
         await page.select_option('#mant-lugar', 'TQ')
         ops = await page.eval_on_selector_all('#mant-equipo option', 'o=>o.map(x=>x.textContent)')
         check("se elige como Decantador en Tanques de aceite", 'Decantador' in ops, str(ops))
-        await page.click('[data-view="equipos"]'); await page.wait_for_timeout(300)
+        await page.click('[data-view="equipos"]'); await page.wait_for_timeout(300); await page.evaluate("document.querySelectorAll('#eq-grupos details').forEach(d => d.open = true)"); await page.wait_for_timeout(100)
         fila = await page.inner_text('#eq-grupos tr[data-equipo="TQ-EXTRUSORA"]')
         check("Estado de equipos: Decantador con su historial", 'Decantador' in fila and '21/11' in fila, fila.replace('\n', ' | ').replace('\t', ' '))
         await page.click('#eq-grupos tr[data-equipo="TQ-EXTRUSORA"] button')

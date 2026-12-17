@@ -1,4 +1,4 @@
-"""v2.30.1: Resumen simple (qué entró, qué se produjo, qué salió) y la letra.
+"""v2.31: Resumen simple (qué entró, qué se produjo, qué salió) y la letra.
 
 - Por mes: los días que cuenta, las tres columnas (con la variación en palabras contra los
   mismos días del mes anterior, si el mes está en curso), dos gráficos y la tabla día por
@@ -55,13 +55,17 @@ async def main():
         check("abre en el mes actual, marcado 'Mes en curso'", await page.inner_text('#res-mes-titulo') == 'Diciembre 2026' and await page.is_visible('#res-mes-curso'))
         check("dice qué días cuenta", await page.inner_text('#res-mes-periodo') == 'Del 1 al 17 de diciembre (hasta hoy).')
         cols = await page.eval_on_selector_all('#res-mes-kpis .flujo-col', 'els => els.map(e => e.innerText.replace(/\\n+/g, " | "))')
-        check("tres columnas en el orden de la soja: entró, se produjo, salió", len(cols) == 3 and cols[0].startswith('Entró a la planta') and cols[1].startswith('Se produjo') and cols[2].startswith('Salió de la planta'), str(cols))
+        check("tres partes en el orden de la soja: entró, se produjo, salió (numeradas)", len(cols) == 3 and cols[0].startswith('1Entró a la planta') and cols[1].startswith('2Se produjo') and cols[2].startswith('3Salió de la planta'), str(cols))
         check("entró: soja con camiones, humedad y la variación en palabras", cols and all(x in cols[0] for x in ['60,0 tn de soja', 'En 2 camiones', 'Humedad promedio: 14,0%', '100 % más que del 1 al 17 de noviembre']), cols[0] if cols else '')
         check("se produjo: aceite (con tanques) y expeller", len(cols) > 1 and all(x in cols[1] for x in ['3.050 L de aceite', '2 tanques', '12,0 tn de expeller']), cols[1] if len(cols) > 1 else '')
         check("salió: expeller y aceite, con sus camiones", len(cols) > 2 and all(x in cols[2] for x in ['28,0 tn de expeller', 'En 1 camión', '0 kg de aceite', 'No salieron camiones con aceite']), cols[2] if len(cols) > 2 else '')
-        check("dos gráficos (soja y aceite) y nada de 'null'", await page.locator('#res-mes svg[role=img]').count() == 2 and 'null' not in await page.inner_text('#res-mes'))
+        check("cada parte con su gráfico al lado (3) y nada de 'null'", await page.locator('#res-mes-kpis .res-fila .res-fila-grafico svg[role=img]').count() == 3 and 'null' not in await page.inner_text('#res-mes'))
+        prom = await page.eval_on_selector_all('#res-mes-kpis .viz-promedio-texto', 'ts => ts.map(t => t.textContent)')
+        check("soja y aceite con la línea del promedio de los días trabajados", prom == ['Promedio 30,0 tn', 'Promedio 3.050 L'], str(prom))
+        check("la tabla día por día queda plegada (Ver más)", not await page.is_visible('#tbody-resumen'))
+        await page.click('#res-tabla summary'); await page.wait_for_timeout(150)
         filas = await page.eval_on_selector_all('#tbody-resumen tr', 'els => els.map(e => [...e.children].map(c => c.innerText))')
-        check("tabla día por día a la vista, el más reciente arriba, con la unidad en cada número", await page.is_visible('#tbody-resumen') and filas == [['Jueves 10', '15,0 tn', '-', '-', '-', '-', '-'], ['Jueves 3', '45,0 tn', '3.050 L', '12,0 tn', '28,0 tn', '-', '14,0%']], str(filas))
+        check("al abrirla: día por día, el más reciente arriba, con la unidad en cada número", await page.is_visible('#tbody-resumen') and filas == [['Jueves 10', '15,0 tn', '-', '-', '-', '-', '-'], ['Jueves 3', '45,0 tn', '3.050 L', '12,0 tn', '28,0 tn', '-', '14,0%']], str(filas))
         total = await page.eval_on_selector_all('#res-mes-total tr', 'els => els.map(e => [...e.children].map(c => c.innerText))')
         check("con el total del mes al pie", total == [['Total del mes', '60,0 tn', '3.050 L', '12,0 tn', '28,0 tn', '-', '14,0%']], str(total))
 
@@ -69,7 +73,7 @@ async def main():
         await page.click('#tbody-resumen button:has-text("Jueves 3")'); await page.wait_for_timeout(300)
         check("tocando el día se abre su resumen", await page.is_visible('#res-dia') and await page.inner_text('#res-dia-titulo') == 'Jueves 3 de diciembre de 2026')
         cols = await page.eval_on_selector_all('#res-dia-kpis .flujo-col', 'els => els.map(e => e.innerText.replace(/\\n+/g, " | "))')
-        check("el día tiene las mismas tres columnas (en kg)", len(cols) == 3 and '45.000 kg de soja' in cols[0] and '3.050 L de aceite' in cols[1] and '28.000 kg de expeller' in cols[2], str(cols))
+        check("el día tiene las mismas tres partes en columnas (en kg)", len(cols) == 3 and '45.000 kg de soja' in cols[0] and '3.050 L de aceite' in cols[1] and '28.000 kg de expeller' in cols[2], str(cols))
         tabla = lambda sel: page.eval_on_selector_all(sel + ' tr', 'els => els.map(e => [...e.children].map(c => c.innerText))')
         entraron = await tabla('#res-dia-entraron')
         check("camiones que entraron", entraron == [['07:40', 'Empresa 3', 'Soja', '45.000 kg', '14,0%']], str(entraron))

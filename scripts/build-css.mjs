@@ -66,7 +66,19 @@ function bloqueModoDia(css) {
     const valor = paleta[`${familia === 'brand' ? 'amber' : familia}-${INVERSO[tono]}`];
     return valor ? `  --color-${v}: ${valor};` : null;
   }).filter(Boolean);
-  return `\n/* Modo día (generado): escala de colores dada vuelta */\n:root[data-tema="claro"] {\n  color-scheme: light;\n${lineas.join('\n')}\n}\n`;
+  // Exterior (2.31): sobre la paleta clara, los textos más oscuros (más contraste al sol)
+  // y los bordes un poco más marcados. Los tonos 500 para arriba quedan como en Claro.
+  const EXTERIOR_GRIS = { 50: 950, 100: 950, 200: 950, 300: 900, 400: 800, 500: 700, 600: 600, 700: 400, 800: 300 };
+  const EXTERIOR_COLOR = { 50: 950, 100: 950, 200: 900, 300: 800, 400: 800 };
+  const exterior = [...usadas].sort().map((v) => {
+    const [familia, tono] = v.split('-');
+    const tabla = familia === 'slate' ? EXTERIOR_GRIS : EXTERIOR_COLOR;
+    if (!(tono in tabla)) return null;
+    const valor = paleta[`${familia === 'brand' ? 'amber' : familia}-${tabla[tono]}`];
+    return valor ? `  --color-${v}: ${valor};` : null;
+  }).filter(Boolean);
+  return `\n/* Modo claro y Exterior (generado): escala de colores dada vuelta */\n:root[data-tema="claro"], :root[data-tema="exterior"] {\n  color-scheme: light;\n${lineas.join('\n')}\n}\n` +
+    `\n/* Exterior (generado): textos más oscuros y bordes más marcados */\n:root[data-tema="exterior"] {\n${exterior.join('\n')}\n}\n`;
 }
 
 async function build() {

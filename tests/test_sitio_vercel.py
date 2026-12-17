@@ -33,7 +33,7 @@ async def main():
             check("la prueba abre con su bienvenida", await page.is_visible('#prueba-bienvenida') and await page.inner_text('#app-version') == f'v{VER} · prueba')
             await page.click('#prueba-bienvenida button:has-text("Empezar a probar")')
             filas = await page.locator('#tbody-ingresos tr').count()
-            check("la prueba trae sus datos de ejemplo, sin el camión de la app", filas > 10 and 'Real SA' not in await page.inner_text('#tbody-ingresos'))
+            check("la prueba trae sus datos de ejemplo, sin el camión de la app", filas == 5 and 'Ver más' in await page.inner_text('#caption-ingresos') and 'Real SA' not in await page.inner_text('#tbody-ingresos'))
             bases = sorted(b['name'] for b in await page.evaluate("indexedDB.databases()"))
             check("los datos de la prueba van aparte (otra base)", bases == ['gestion-aceitera', 'prueba:gestion-aceitera'], str(bases))
             # De vuelta en la app

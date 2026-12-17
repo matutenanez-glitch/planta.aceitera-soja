@@ -12,7 +12,8 @@ Funciona **sin internet** y guarda los datos **en la PC donde se usa**. Si el du
 1. Abrí `app/index.html` con doble clic. Usá **Chrome o Edge actualizados**: los estilos necesitan Chrome/Edge 111 o posterior.
 2. Usá siempre **el mismo navegador y el mismo usuario de Windows**: los datos quedan guardados en ese navegador (en su base IndexedDB, donde entran muchos años de datos).
 3. Hacé un **backup** con el botón **Exportar** (abajo a la izquierda) al menos una vez por semana y guardalo fuera de la PC. La app avisa en ámbar cuando pasaron 7 días.
-4. **Modo día / noche:** el botón de arriba a la derecha cambia entre el modo noche (fondo oscuro, el de siempre) y el modo día (fondo claro, para pantallas con mucha luz). Cada PC recuerda el suyo.
+4. **Modos de color** (2.31): el botón de arriba a la derecha abre un menú con **Claro** (el de siempre, para la oficina), **Exterior** (letras más grandes, más gruesas y casi negras, con bordes marcados: para usar al sol, en la balanza) y **Noche** (fondo oscuro). Cada PC recuerda el suyo.
+5. **Ver más** (2.31): lo que no hace falta ver siempre queda plegado: las tablas muestran los últimos 5 registros, las ayudas están en "Cómo se usa", el backup y la nube en "Backup y nube", la lista de cada lugar en Estado de equipos y la tabla día por día del Resumen.
 
 **Un solo archivo.** Con `node scripts/empaquetar.mjs` se arma `dist/gestion-aceitera-v<versión>.html`, con todo adentro. Sirve para pasar la app por pendrive, correo o WhatsApp: se abre con doble clic, sin descomprimir nada, y funciona igual que la carpeta `app/`.
 
@@ -57,7 +58,8 @@ app/                     ← la aplicación (esto es lo que se instala en la pla
   css/styles.css         estilos GENERADOS (no editar a mano)
   fonts/                 la letra (IBM Plex Sans, licencia SIL OFL): va adentro, sin internet
   js/config.js           ← datos de la planta: equipos, turnos, versión
-  js/tema.js             modo día / noche (se carga antes de dibujar, para que no parpadee)
+  js/tema.js             modos de color Claro / Exterior / Noche (se carga antes de dibujar, para que no parpadee)
+  js/fotos.js            fotos de los mantenimientos: las achica y las muestra en un visor
   js/icons.js            íconos (Lucide) incluidos localmente
   js/ui.js               utilidades de pantalla: formato, tablas, avisos
   js/turnos.js           turnos y día de producción (a qué día pertenece cada cierre)
@@ -146,21 +148,22 @@ El aceite no lo despacha la planta: lo retira con su camión la empresa que lo c
 
 Los equipos están ordenados por **lugar**, cada uno con su nombre (en `config.js` → `lugares`):
 
-- **Línea 1** y **Línea 2**, cada una con:
-    - las prensas: Prensa 1 a 4 en la Línea 1 y Prensa 5 a 8 en la Línea 2;
-    - las cajas reductoras: alimentador dosificador, dosificador prensa, chimango receptor, elevador expeller, borrero y chimango aceite;
-    - el extrusor/dosificador de la línea y su caja reductora;
-    - la bomba batea.
+- **Línea 1** y **Línea 2**, cada una en el orden en que pasa la soja (2.31, como en la sala):
+    - **Extrusor:** el extrusor/dosificador de la línea y su caja reductora;
+    - **Alimentación de prensas:** cajas reductoras alimentador dosificador y dosificador prensa;
+    - **Prensas:** Prensa 1 a 4 en la Línea 1 y Prensa 5 a 8 en la Línea 2;
+    - **Expeller:** cajas reductoras chimango receptor y elevador expeller;
+    - **Aceite:** cajas reductoras borrero y chimango aceite, y la bomba batea.
 - **Tolva de producción:** su caja reductora.
 - **Tanques de aceite:** cajas reductoras T1 y T2, decantador, bomba aceite y bomba goma.
 - **Exteriores:** bomba externa y bomba extracción de aceite.
 
 **Mantenimientos** tiene tres partes:
 
-1. **Mantenimiento en curso** (2.29): un tilde por equipo, agrupado por lugar, para marcar a qué equipos se les hizo el mantenimiento.
+1. **Mantenimiento en curso** (2.29): un tilde por equipo, agrupado por lugar y, en las líneas, por parte de la línea (las prensas en recuadros), para marcar a qué equipos se les hizo el mantenimiento.
     - Cada lugar muestra cuántos van ("9 de 13") y tiene un botón **Tildar todos**.
     - Al final se toca **Terminar mantenimiento**: muestra cuántos se hicieron, **cuáles quedan sin hacer** y lo que se usó, y al confirmar guarda un **parte** y los tildes **vuelven a cero** para el próximo. Se puede deshacer, y el último terminado se puede **Reabrir**.
-    - En **Mantenimientos terminados** quedan los últimos partes (fecha, "32 de 34 equipos", qué faltó y qué se usó). Lo que faltó aparece marcado **"quedó pendiente"** en el mantenimiento siguiente.
+    - Se ve el **último mantenimiento terminado**; los anteriores, con **Ver más**. Quedan los últimos partes (fecha, "32 de 34 equipos", qué faltó y qué se usó). Lo que faltó aparece marcado **"quedó pendiente"** en el mantenimiento siguiente.
     - Un equipo queda tildado si tiene cualquier mantenimiento cargado después del último "Terminar". Si pasa una semana sin terminar, la app avisa.
     - Antes del primer "Terminar" (datos de versiones anteriores), el mantenimiento en curso es el de esta semana, como era antes.
     - Destildar borra el tilde. Si el equipo tiene cargado lo que se usó, se borra desde el historial.
@@ -173,6 +176,7 @@ Los equipos están ordenados por **lugar**, cada uno con su nombre (en `config.j
     - Se pone la cantidad en litros, kg o unidades, y se ve cuánto va a quedar.
     - Al guardar se descuenta solo del stock (y, en **Un equipo**, el equipo queda tildado en el mantenimiento en curso).
     - **Otros** es para lo que no está en el stock.
+    - **Fotos** (2.31): hasta 3 por mantenimiento (del celular se sacan en el momento). Se achican solas (lado más largo 1024 px, unos 100 KB) y se guardan con el registro, así van en el backup y entran en la nube gratis. En el historial, la cámara con la cantidad abre el visor.
     - **Qué se hizo** es opcional (por ejemplo, "cambio de crapodinas"). En **Un equipo** también se carga **cómo quedó** el equipo.
 3. **Historial:** todos los mantenimientos, para corregir o borrar. Los tildes se muestran solo si se pide.
 
@@ -213,17 +217,15 @@ Piezas y repuestos para prensas, cajas reductoras, extrusores y bombas, **aceite
 
 ## Resumen
 
-Por mes y por día se ve lo mismo, en el orden del camino de la soja (2.30.1, "que se entienda"):
+Por mes y por día se ve lo mismo, en el orden del camino de la soja (numerado 1, 2, 3):
 
 - **Entró a la planta:** la soja, en cuántos camiones y la humedad promedio.
 - **Se produjo:** el aceite (y cuántos tanques son) y el expeller.
 - **Salió de la planta:** el expeller y el aceite, cada uno con sus camiones.
 
-Debajo:
-
-- **Por mes:** qué días cuenta ("Del 1 al 17 de diciembre (hasta hoy)"), los gráficos de soja y aceite por día y la tabla **día por día** con la unidad en cada número y el total del mes. Si el mes está en curso, la variación se compara contra los mismos días del mes anterior ("100 % más que del 1 al 17 de noviembre").
-- **Por día:** una tabla por cosa: camiones que entraron, producción por turno (con los que faltan cargar), camiones que salieron y mantenimiento.
-- Al tocar un día, en la tabla o en un gráfico, se abre su detalle.
+- **Por mes** (2.31): cada parte es una fila con sus números a la izquierda y **su gráfico por día al lado** (soja en toneladas, aceite en litros, y lo que salió: expeller y aceite en toneladas). Soja y aceite tienen una **línea punteada con el promedio** de los días trabajados (los días parados no lo bajan). Arriba dice qué días cuenta ("Del 1 al 17 de diciembre (hasta hoy)"); si el mes está en curso, la variación se compara contra los mismos días del mes anterior. La **tabla día por día** (con la unidad en cada número y el total del mes) queda plegada en **Ver más**.
+- **Por día:** las tres partes en columnas y una tabla por cosa: camiones que entraron, producción por turno (con los que faltan cargar), camiones que salieron y mantenimiento.
+- Al tocar un día, en un gráfico o en la tabla, se abre su detalle.
 
 ## Copia en la nube (cuenta del dueño)
 
@@ -294,6 +296,12 @@ npm run test:archivo # prueba el cálculo del circuito de tanques (archivado)
 
 ## Historial
 
+- **2.31.0**: cambios por la opinión que le dieron al dueño sobre la página ("demasiada información es agobiante", colores para usar afuera, mantenimientos, gráficos):
+  - **Modos de color Claro (por defecto), Exterior y Noche**, en un menú (antes: noche por defecto y día).
+  - **Ver más**: tablas con los últimos 5, ayudas en "Cómo se usa", backup y nube plegados, Estado de equipos con la lista de cada lugar plegada, el último mantenimiento terminado a la vista y los otros con Ver más.
+  - **Mantenimientos**: equipos en el orden de la sala (Extrusor → Alimentación de prensas → Prensas → Expeller → Aceite), prensas en recuadros, y **fotos** (hasta 3, achicadas) con visor.
+  - **Resumen del mes**: cada parte con su gráfico al lado y la línea del promedio.
+  - **Silo 1** dibujado como los de la planta (chapa ondulada, techo cónico, tolva y patas).
 - **2.30.1**: **Resumen más simple** (el dueño: "no se entiende"; confundían el calendario, la cantidad de cosas y el día): por mes y por día, tres columnas **Entró / Se produjo / Salió** con los números dichos en palabras ("575,1 tn de soja", "En 23 camiones"); en el mes, dos gráficos (soja y aceite) y la tabla día por día a la vista con el total; en el día, una tabla por cosa (entraron, turnos, salieron, mantenimiento). Se sacan el calendario, las frases, el gráfico de expeller y las tarjetas de turnos.
 - **2.30.0**: interfaz más limpia para presentar:
   - **Resumen** rediseñado (ver arriba): por mes, frase + totales en lista + **calendario del mes** + gráficos más anchos; por día, frase + turnos + camiones en orden de hora. La variación del mes en curso compara contra los mismos días del mes anterior (antes comparaba unos pocos días contra el mes entero y siempre daba "menos").

@@ -66,7 +66,7 @@
     });
     const mant = SoyaCore.views.mantenimiento;
     const enCurso = mant.curso().incluye; // 2.29: el mantenimiento en curso (hasta "Terminar")
-    const item = (clave, nombre, lugar, lugarNombre, tipo) => {
+    const item = (clave, nombre, lugar, lugarNombre, tipo, grupo = '') => {
       const historial = (porClave.get(clave) || []).slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
       const ultimo = historial[historial.length - 1] || null;
       // Cómo quedó: lo dice el último registro que no es un tilde de la semana.
@@ -74,7 +74,7 @@
       const ultimoEstado = conEstado[conEstado.length - 1] || null;
       const deLaSemana = historial.filter(enCurso);
       return {
-        clave, nombre, lugar, lugarNombre, tipo, historial, ultimo, ultimoEstado,
+        clave, nombre, lugar, lugarNombre, tipo, grupo, historial, ultimo, ultimoEstado,
         completo: lugar === OTROS ? nombre : `${lugarNombre} · ${nombre}`,
         estado: ultimoEstado ? mant.estadoDe(ultimoEstado) : ultimo ? 'operativo' : 'sin',
         ultimoMs: ultimo ? parse(ultimo.fecha) : null,
@@ -84,7 +84,7 @@
     const lugares = planta.lugares().map((l) => ({
       id: l.id,
       nombre: l.nombre,
-      equipos: l.equipos.map((e) => item(e.id, e.nombre, l.id, l.nombre, e.tipo)),
+      equipos: l.equipos.map((e) => item(e.id, e.nombre, l.id, l.nombre, e.tipo, e.grupo)),
     }));
     const otros = [...porClave.keys()].filter((k) => k.startsWith('otro:')).sort()
       .map((k) => item(k, k.slice(5) || '-', OTROS, NOMBRE_OTROS, porClave.get(k)[0].tipo || ''));
@@ -122,7 +122,10 @@
     ]);
   }
 
-  /** Panel de un lugar: resumen arriba y la lista de sus equipos. */
+  /** Lugares con la lista abierta (2.31: la lista de equipos queda plegada con "Ver más"). */
+  const abiertos = new Set();
+
+  /** Panel de un lugar: resumen arriba y la lista de sus equipos (plegada). */
   function panelLugar(l) {
     const visibles = l.equipos.filter((e) => filtro === 'todos' || e.estado === filtro);
     if (!visibles.length) return null;
@@ -151,9 +154,21 @@
           el('th', { attrs: { scope: 'col' }, text: 'Qué se hizo' }),
           el('th', { attrs: { scope: 'col' }, text: 'En curso' }),
         ])]),
-        el('tbody', null, visibles.map(fila)),
+        // 2.31: en el orden de la sala, con el nombre de cada parte de la línea
+        el('tbody', null, visibles.flatMap((e, i) => (e.grupo && e.grupo !== (visibles[i - 1] || {}).grupo
+          ? [el('tr', { className: 'fila-grupo' }, [el('th', { attrs: { colspan: '5', scope: 'rowgroup' }, text: e.grupo })]), fila(e)]
+          : [fila(e)]))),
       ]),
     ]);
+    // Con un filtro elegido se ve directo lo filtrado; si no, la lista se abre con "Ver más".
+    const detalle = el('details', { className: 'mt-3', attrs: { 'data-detalle': l.id } }, [
+      el('summary', { className: 'inline-flex cursor-pointer list-none' }, [
+        el('span', { className: 'ver-mas-texto', attrs: { 'data-mas': visibles.length === 1 ? 'Ver el equipo' : `Ver los ${visibles.length} equipos`, 'data-menos': 'Ocultar la lista' } }),
+      ]),
+      tabla,
+    ]);
+    detalle.open = filtro !== 'todos' || abiertos.has(l.id);
+    detalle.addEventListener('toggle', () => { if (detalle.open) abiertos.add(l.id); else abiertos.delete(l.id); });
 
     return el('section', { className: `glass-panel rounded-2xl p-5 ${alerta}`, attrs: { 'aria-label': l.nombre, 'data-lugar': l.id } }, [
       el('div', { className: 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1' }, [
@@ -165,7 +180,7 @@
         ].filter(Boolean).join(' · ') }),
       ]),
       resumen,
-      tabla,
+      detalle,
     ]);
   }
 

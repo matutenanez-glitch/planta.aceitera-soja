@@ -7,11 +7,11 @@
   'use strict';
 
   SoyaCore.config = Object.freeze({
-    version: '2.30.1',
+    version: '2.31.0',
     locale: 'es-AR',
 
     /** Cuántas filas muestran las tablas de "últimos registros". */
-    filasPorTabla: 15,
+    filasPorTabla: 5,
 
     /** Días sin backup a partir de los cuales se muestra un aviso. */
     diasAvisoBackup: 7,
@@ -74,6 +74,9 @@
      *   id      NO se cambia nunca: es lo que guardan los mantenimientos.
      *   nombre  se puede cambiar cuando se quiera (el historial sigue en su lugar).
      *   tipo    una de las claves de tiposEquipo.
+     *   grupo   (2.31, líneas) parte de la línea, en el orden en que pasa la soja: Extrusor →
+     *           Alimentación de prensas → Prensas → Expeller → Aceite. Mantenimientos y Estado
+     *           de equipos los muestran así, como están en la sala.
      *   antes   nombres (o ids) que tuvo en versiones anteriores, para no perder su historial.
      *           Hasta la 2.20 los registros guardaban solo el nombre ("Prensa 3"); en la
      *           2.21.0 las prensas figuraron por error como "extrusoras" (L1-EXTRUSORA-N).
@@ -83,38 +86,38 @@
         id: 'L1',
         nombre: 'Línea 1',
         equipos: [
-          { id: 'L1-PRENSA-1', nombre: 'Prensa 1', tipo: 'Prensa', antes: ['Prensa 1', 'L1-EXTRUSORA-1'] },
-          { id: 'L1-PRENSA-2', nombre: 'Prensa 2', tipo: 'Prensa', antes: ['Prensa 2', 'L1-EXTRUSORA-2'] },
-          { id: 'L1-PRENSA-3', nombre: 'Prensa 3', tipo: 'Prensa', antes: ['Prensa 3', 'L1-EXTRUSORA-3'] },
-          { id: 'L1-PRENSA-4', nombre: 'Prensa 4', tipo: 'Prensa', antes: ['Prensa 4', 'L1-EXTRUSORA-4'] },
-          { id: 'L1-CR-ALIMENTADOR', nombre: 'Caja reductora alimentador dosificador', tipo: 'Reductor' },
-          { id: 'L1-CR-DOSIFICADOR', nombre: 'Caja reductora dosificador prensa', tipo: 'Reductor' },
-          { id: 'L1-CR-CHIMANGO-RECEPTOR', nombre: 'Caja reductora chimango receptor', tipo: 'Reductor' },
-          { id: 'L1-CR-ELEVADOR', nombre: 'Caja reductora elevador expeller', tipo: 'Reductor' },
-          { id: 'L1-CR-BORRERO', nombre: 'Caja reductora borrero', tipo: 'Reductor' },
-          { id: 'L1-CR-CHIMANGO-ACEITE', nombre: 'Caja reductora chimango aceite', tipo: 'Reductor' },
-          { id: 'L1-EXTRUSOR', nombre: 'Extrusor/dosificador línea 1', tipo: 'Extrusor', antes: ['Extrusor Línea 1'] },
-          { id: 'L1-CR-EXTRUSOR', nombre: 'Caja reductora extrusor', tipo: 'Reductor', antes: ['Extrusor Principal L1'] },
-          { id: 'L1-BOMBA-BATEA', nombre: 'Bomba batea 1', tipo: 'Bomba' },
+          { id: 'L1-EXTRUSOR', grupo: 'Extrusor', nombre: 'Extrusor/dosificador línea 1', tipo: 'Extrusor', antes: ['Extrusor Línea 1'] },
+          { id: 'L1-CR-EXTRUSOR', grupo: 'Extrusor', nombre: 'Caja reductora extrusor', tipo: 'Reductor', antes: ['Extrusor Principal L1'] },
+          { id: 'L1-CR-ALIMENTADOR', grupo: 'Alimentación de prensas', nombre: 'Caja reductora alimentador dosificador', tipo: 'Reductor' },
+          { id: 'L1-CR-DOSIFICADOR', grupo: 'Alimentación de prensas', nombre: 'Caja reductora dosificador prensa', tipo: 'Reductor' },
+          { id: 'L1-PRENSA-1', grupo: 'Prensas', nombre: 'Prensa 1', tipo: 'Prensa', antes: ['Prensa 1', 'L1-EXTRUSORA-1'] },
+          { id: 'L1-PRENSA-2', grupo: 'Prensas', nombre: 'Prensa 2', tipo: 'Prensa', antes: ['Prensa 2', 'L1-EXTRUSORA-2'] },
+          { id: 'L1-PRENSA-3', grupo: 'Prensas', nombre: 'Prensa 3', tipo: 'Prensa', antes: ['Prensa 3', 'L1-EXTRUSORA-3'] },
+          { id: 'L1-PRENSA-4', grupo: 'Prensas', nombre: 'Prensa 4', tipo: 'Prensa', antes: ['Prensa 4', 'L1-EXTRUSORA-4'] },
+          { id: 'L1-CR-CHIMANGO-RECEPTOR', grupo: 'Expeller', nombre: 'Caja reductora chimango receptor', tipo: 'Reductor' },
+          { id: 'L1-CR-ELEVADOR', grupo: 'Expeller', nombre: 'Caja reductora elevador expeller', tipo: 'Reductor' },
+          { id: 'L1-CR-BORRERO', grupo: 'Aceite', nombre: 'Caja reductora borrero', tipo: 'Reductor' },
+          { id: 'L1-CR-CHIMANGO-ACEITE', grupo: 'Aceite', nombre: 'Caja reductora chimango aceite', tipo: 'Reductor' },
+          { id: 'L1-BOMBA-BATEA', grupo: 'Aceite', nombre: 'Bomba batea 1', tipo: 'Bomba' },
         ],
       },
       {
         id: 'L2',
         nombre: 'Línea 2',
         equipos: [
-          { id: 'L2-PRENSA-5', nombre: 'Prensa 5', tipo: 'Prensa', antes: ['Prensa 5', 'L2-EXTRUSORA-1'] },
-          { id: 'L2-PRENSA-6', nombre: 'Prensa 6', tipo: 'Prensa', antes: ['Prensa 6', 'L2-EXTRUSORA-2'] },
-          { id: 'L2-PRENSA-7', nombre: 'Prensa 7', tipo: 'Prensa', antes: ['Prensa 7', 'L2-EXTRUSORA-3'] },
-          { id: 'L2-PRENSA-8', nombre: 'Prensa 8', tipo: 'Prensa', antes: ['Prensa 8', 'L2-EXTRUSORA-4'] },
-          { id: 'L2-CR-ALIMENTADOR', nombre: 'Caja reductora alimentador dosificador', tipo: 'Reductor' },
-          { id: 'L2-CR-DOSIFICADOR', nombre: 'Caja reductora dosificador prensa', tipo: 'Reductor' },
-          { id: 'L2-CR-CHIMANGO-RECEPTOR', nombre: 'Caja reductora chimango receptor', tipo: 'Reductor' },
-          { id: 'L2-CR-ELEVADOR', nombre: 'Caja reductora elevador expeller', tipo: 'Reductor' },
-          { id: 'L2-CR-BORRERO', nombre: 'Caja reductora borrero', tipo: 'Reductor' },
-          { id: 'L2-CR-CHIMANGO-ACEITE', nombre: 'Caja reductora chimango aceite', tipo: 'Reductor' },
-          { id: 'L2-EXTRUSOR', nombre: 'Extrusor/dosificador línea 2', tipo: 'Extrusor', antes: ['Extrusor Línea 2'] },
-          { id: 'L2-CR-EXTRUSOR', nombre: 'Caja reductora extrusor', tipo: 'Reductor', antes: ['Extrusor Principal L2'] },
-          { id: 'L2-BOMBA-BATEA', nombre: 'Bomba batea 2', tipo: 'Bomba' },
+          { id: 'L2-EXTRUSOR', grupo: 'Extrusor', nombre: 'Extrusor/dosificador línea 2', tipo: 'Extrusor', antes: ['Extrusor Línea 2'] },
+          { id: 'L2-CR-EXTRUSOR', grupo: 'Extrusor', nombre: 'Caja reductora extrusor', tipo: 'Reductor', antes: ['Extrusor Principal L2'] },
+          { id: 'L2-CR-ALIMENTADOR', grupo: 'Alimentación de prensas', nombre: 'Caja reductora alimentador dosificador', tipo: 'Reductor' },
+          { id: 'L2-CR-DOSIFICADOR', grupo: 'Alimentación de prensas', nombre: 'Caja reductora dosificador prensa', tipo: 'Reductor' },
+          { id: 'L2-PRENSA-5', grupo: 'Prensas', nombre: 'Prensa 5', tipo: 'Prensa', antes: ['Prensa 5', 'L2-EXTRUSORA-1'] },
+          { id: 'L2-PRENSA-6', grupo: 'Prensas', nombre: 'Prensa 6', tipo: 'Prensa', antes: ['Prensa 6', 'L2-EXTRUSORA-2'] },
+          { id: 'L2-PRENSA-7', grupo: 'Prensas', nombre: 'Prensa 7', tipo: 'Prensa', antes: ['Prensa 7', 'L2-EXTRUSORA-3'] },
+          { id: 'L2-PRENSA-8', grupo: 'Prensas', nombre: 'Prensa 8', tipo: 'Prensa', antes: ['Prensa 8', 'L2-EXTRUSORA-4'] },
+          { id: 'L2-CR-CHIMANGO-RECEPTOR', grupo: 'Expeller', nombre: 'Caja reductora chimango receptor', tipo: 'Reductor' },
+          { id: 'L2-CR-ELEVADOR', grupo: 'Expeller', nombre: 'Caja reductora elevador expeller', tipo: 'Reductor' },
+          { id: 'L2-CR-BORRERO', grupo: 'Aceite', nombre: 'Caja reductora borrero', tipo: 'Reductor' },
+          { id: 'L2-CR-CHIMANGO-ACEITE', grupo: 'Aceite', nombre: 'Caja reductora chimango aceite', tipo: 'Reductor' },
+          { id: 'L2-BOMBA-BATEA', grupo: 'Aceite', nombre: 'Bomba batea 2', tipo: 'Bomba' },
         ],
       },
       {

@@ -168,7 +168,7 @@
       $('#prod-max-tanques').textContent = String(cfg.maxTanquesPorTurno);
       const botones = Array.from({ length: cfg.maxTanquesPorTurno }, (_, i) => i + 1);
       $('#prod-tanques').replaceChildren(...botones.map((n) => el('button', {
-        className: 'seg px-1 py-3 text-base whitespace-nowrap',
+        className: 'seg px-1 py-3 text-base leading-tight',
         text: `${n} tanque${n === 1 ? '' : 's'}`,
         attrs: { type: 'button', 'data-tanques': String(n), 'aria-pressed': 'false', title: `${fmt.entero(n * cfg.litrosPorTanque)} L` },
       })));

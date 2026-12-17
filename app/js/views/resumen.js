@@ -99,25 +99,53 @@
     return `Unos ${Number.isInteger(r) ? fmt.entero(r) : fmt.decimal1(r)} tanques`;
   }
 
-  /** Las tres columnas, en el orden del camino de la soja. */
-  function flujo(caja, t, { unidad, contra, prev }) {
+  /** Lo que va en cada una de las tres partes, en el orden del camino de la soja. */
+  function partes(t, { unidad, contra, prev }) {
     const peso = unidad === 'tn' ? fmt.toneladas : fmt.kg;
     const v = (campo) => (prev ? textoVariacion(variacion(t[campo], prev[campo]), contra) : null);
     const humedad = t.humedad != null ? `Humedad promedio: ${fmt.porcentaje(t.humedad)}` : '';
-    const columna = (titulo, datos) => el('div', { className: 'flujo-col' }, [el('h4', { className: 'flujo-titulo', text: titulo }), ...datos]);
-    caja.replaceChildren(
-      columna('Entró a la planta', [
+    return [
+      { titulo: 'Entró a la planta', datos: [
         dato(peso(t.sojaKg), 'de soja', [t.camionesSoja ? `En ${camiones(t.camionesSoja)}` : 'No entraron camiones de soja', humedad], v('sojaKg')),
-      ]),
-      columna('Se produjo', [
+      ] },
+      { titulo: 'Se produjo', datos: [
         dato(fmt.litros(t.aceiteProd), 'de aceite', [t.aceiteProd > 0 ? textoTanques(t.aceiteProd) : (t.produccion.length ? '' : 'No hay turnos cargados')], v('aceiteProd')),
         dato(peso(t.expProd), 'de expeller', []),
-      ]),
-      columna('Salió de la planta', [
+      ] },
+      { titulo: 'Salió de la planta', datos: [
         dato(peso(t.expDesp), 'de expeller', [t.despExp.length ? `En ${camiones(t.despExp.length)}` : 'No salieron camiones con expeller']),
         dato(fmt.kg(t.aceiteDespKg), 'de aceite', [t.despAce.length ? `En ${camiones(t.despAce.length)}` : 'No salieron camiones con aceite']),
-      ]),
-    );
+      ] },
+    ];
+  }
+
+  const columnaFlujo = (p, i) => el('div', { className: 'flujo-col' }, [
+    el('h4', { className: 'flujo-titulo' }, [el('span', { className: 'res-paso', text: String(i + 1), attrs: { 'aria-hidden': 'true' } }), document.createTextNode(p.titulo)]),
+    ...p.datos,
+  ]);
+
+  /** Día: las tres partes en columnas. */
+  function flujo(caja, t, opciones) {
+    caja.replaceChildren(...partes(t, opciones).map(columnaFlujo));
+  }
+
+  /** Mes (2.31): una fila por parte, con sus números y su gráfico por día al lado. */
+  function filasMes(caja, t, opciones, graficos) {
+    caja.replaceChildren(...partes(t, opciones).map((p, i) => {
+      const g = graficos[i];
+      const lugar = el('div');
+      const fila = el('section', { className: 'res-fila glass-panel rounded-2xl', attrs: { 'aria-label': p.titulo, 'data-parte': String(i + 1) } }, [
+        columnaFlujo(p, i),
+        el('div', { className: 'res-fila-grafico' }, [
+          el('h5', { className: 'mb-2 text-xs font-medium text-slate-500', text: g.subtitulo }),
+          lugar,
+        ]),
+      ]);
+      g.lugar = lugar;
+      return fila;
+    }));
+    // Los gráficos se dibujan ya puestos en la página (miden el ancho de su lugar).
+    graficos.forEach((g) => SoyaCore.graficos.columnas(g.lugar, g.opciones));
   }
 
   const CAMPOS_SUMA = ['sojaKg', 'aceiteProd', 'aceiteDespKg', 'expProd', 'expDesp'];
@@ -177,18 +205,31 @@
     $('#res-mes-curso').hidden = !enCurso;
     const ultimo = enCurso ? Number(hoy.slice(8, 10)) : todosLosDias(mes).length;
     $('#res-mes-periodo').textContent = mes > hoy.slice(0, 7) ? 'Este mes todavía no empezó.' : `Del 1 al ${ultimo} de ${nombre}${enCurso ? ' (hasta hoy)' : ''}.`;
-    flujo($('#res-mes-kpis'), t, { unidad: 'tn', contra, prev: CAMPOS_SUMA.some((c) => prev[c] > 0) ? prev : null });
-
     const categorias = dias.map((d) => ({ etiqueta: d.slice(8, 10), titulo: capitalizar(tituloDia(d)) }));
     const abrirDia = (i) => verDia(dias[i]);
-    SoyaCore.graficos.columnas($('#res-graf-soja'), {
-      titulo: 'Soja que entró, por día', categorias, unidad: 'kg', alSeleccionar: abrirDia,
-      series: [{ nombre: 'Soja que entró', color: 'var(--color-viz-soja)', valores: porDia.map((x) => x.sojaKg) }],
-    });
-    SoyaCore.graficos.columnas($('#res-graf-aceite'), {
-      titulo: 'Aceite producido, por día', categorias, unidad: 'L', alSeleccionar: abrirDia,
-      series: [{ nombre: 'Aceite producido', color: 'var(--color-viz-producido)', valores: porDia.map((x) => x.aceiteProd) }],
-    });
+    const tn = (kg) => kg / 1000;
+    const enTn = (v) => `${fmt.decimal1(v)} tn`;
+    /** Promedio de los días en que hubo algo (los días parados no bajan el promedio). */
+    const promedio = (valores) => { const con = valores.filter((x) => x > 0); return con.length ? con.reduce((s, x) => s + x, 0) / con.length : 0; };
+    const soja = porDia.map((x) => tn(x.sojaKg));
+    const aceite = porDia.map((x) => x.aceiteProd);
+    filasMes($('#res-mes-kpis'), t, { unidad: 'tn', contra, prev: CAMPOS_SUMA.some((c) => prev[c] > 0) ? prev : null }, [
+      { subtitulo: 'Soja que entró cada día (toneladas). La línea punteada es el promedio de los días con camiones.', opciones: {
+        titulo: 'Soja que entró, por día', categorias, unidad: 'tn', formato: enTn, promedio: promedio(soja), alSeleccionar: abrirDia,
+        series: [{ nombre: 'Soja que entró', color: 'var(--color-viz-soja)', valores: soja }],
+        vacio: 'No entró soja este mes.' } },
+      { subtitulo: 'Aceite producido cada día (litros). La línea punteada es el promedio de los días trabajados.', opciones: {
+        titulo: 'Aceite producido, por día', categorias, unidad: 'L', formato: (v) => fmt.litros(v), promedio: promedio(aceite), alSeleccionar: abrirDia,
+        series: [{ nombre: 'Aceite producido', color: 'var(--color-viz-producido)', valores: aceite }],
+        vacio: 'No hay producción cargada este mes.' } },
+      { subtitulo: 'Lo que salió cada día (toneladas).', opciones: {
+        titulo: 'Expeller y aceite que salieron, por día', categorias, unidad: 'tn', formato: enTn, alSeleccionar: abrirDia,
+        series: [
+          { nombre: 'Expeller', color: 'var(--color-viz-despachado)', valores: porDia.map((x) => tn(x.expDesp)) },
+          { nombre: 'Aceite', color: 'var(--color-viz-producido)', valores: porDia.map((x) => tn(x.aceiteDespKg)) },
+        ],
+        vacio: 'No salieron camiones este mes.' } },
+    ]);
 
     // Tabla: solo los días con algún movimiento, el más reciente arriba, con la unidad en cada número
     const o = (v, f) => (v ? f(v) : '-');

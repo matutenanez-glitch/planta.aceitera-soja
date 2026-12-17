@@ -16,7 +16,7 @@
   const porNombreAnterior = new Map();
   const LUGARES = lugares.map((l) => {
     const equipos = l.equipos.map((e) => {
-      const eq = Object.freeze({ id: e.id, nombre: e.nombre, tipo: e.tipo, lugar: l.id, lugarNombre: l.nombre });
+      const eq = Object.freeze({ id: e.id, nombre: e.nombre, tipo: e.tipo, grupo: e.grupo || '', lugar: l.id, lugarNombre: l.nombre });
       if (porId.has(e.id)) console.error('[SoyaCore] Equipo repetido en config.lugares:', e.id);
       porId.set(e.id, eq);
       (e.antes || []).forEach((n) => porNombreAnterior.set(n, eq));
@@ -35,9 +35,21 @@
 
   const nombreCompleto = (eq) => `${eq.lugarNombre} · ${eq.nombre}`;
 
+  /** Los equipos de un lugar en grupos seguidos ([{ grupo: 'Prensas', equipos: [...] }]); sin grupo, uno solo. */
+  function grupos(lugar) {
+    const salida = [];
+    lugar.equipos.forEach((e) => {
+      const ultimo = salida[salida.length - 1];
+      if (ultimo && ultimo.grupo === e.grupo) ultimo.equipos.push(e);
+      else salida.push({ grupo: e.grupo, equipos: [e] });
+    });
+    return salida;
+  }
+
   SoyaCore.planta = {
     lugares: () => LUGARES,
     lugar: (id) => porLugar.get(id) || null,
+    grupos,
     equipos: () => [...porId.values()],
     buscar: (id) => porId.get(id) || null,
     de,

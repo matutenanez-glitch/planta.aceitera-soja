@@ -116,23 +116,46 @@
 
   store.alCambiar(actualizarPanelDatos);
 
-  // ---------- Modo día / noche ----------
+  // ---------- Modos de color (2.31: Claro, Exterior y Noche) ----------
+  const menuTema = $('#tema-menu');
   function dibujarBotonTema() {
-    const dia = SoyaCore.tema.actual() === 'claro';
+    const modo = SoyaCore.tema.MODOS[SoyaCore.tema.actual()];
     const boton = $('#btn-tema');
-    // El botón ofrece el otro modo.
-    boton.querySelector('[data-tema-texto]').textContent = dia ? 'Modo noche' : 'Modo día';
-    boton.setAttribute('aria-pressed', String(dia));
-    boton.title = dia ? 'Pasar a modo noche (fondo oscuro)' : 'Pasar a modo día (fondo claro)';
+    boton.querySelector('[data-tema-texto]').textContent = modo.nombre;
+    boton.title = `Modo de color: ${modo.nombre}. Tocá para elegir otro.`;
+    boton.setAttribute('aria-label', `Modo de color: ${modo.nombre}`);
     const icono = boton.querySelector('[data-tema-icono], svg');
     const nuevo = document.createElement('i');
-    nuevo.dataset.lucide = dia ? 'moon' : 'sun';
+    nuevo.dataset.lucide = modo.icono;
     nuevo.dataset.temaIcono = '';
     nuevo.className = 'h-3.5 w-3.5';
     icono.replaceWith(nuevo);
     icons.render(boton);
+    menuTema.querySelectorAll('[data-tema-elegir]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.temaElegir === SoyaCore.tema.actual())));
   }
-  $('#btn-tema').addEventListener('click', () => { SoyaCore.tema.cambiar(); dibujarBotonTema(); });
+  function abrirMenuTema(abrir) {
+    menuTema.hidden = !abrir;
+    $('#btn-tema').setAttribute('aria-expanded', String(abrir));
+    if (abrir) (menuTema.querySelector('[aria-checked="true"]') || menuTema.querySelector('[data-tema-elegir]')).focus();
+  }
+  $('#btn-tema').addEventListener('click', (e) => { e.stopPropagation(); abrirMenuTema(menuTema.hidden); });
+  menuTema.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tema-elegir]');
+    if (!b) return;
+    SoyaCore.tema.poner(b.dataset.temaElegir);
+    dibujarBotonTema();
+    abrirMenuTema(false);
+    $('#btn-tema').focus();
+    // Los gráficos toman los colores al dibujarse: se redibuja la pantalla.
+    mostrar(vistaActual);
+  });
+  menuTema.addEventListener('keydown', (e) => {
+    const items = [...menuTema.querySelectorAll('[data-tema-elegir]')];
+    const i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+    if (e.key === 'Escape') { abrirMenuTema(false); $('#btn-tema').focus(); }
+  });
+  document.addEventListener('click', (e) => { if (!menuTema.hidden && !menuTema.contains(e.target)) abrirMenuTema(false); });
 
   // ---------- Arranque ----------
   $('#app-version').textContent = 'v' + config.version;

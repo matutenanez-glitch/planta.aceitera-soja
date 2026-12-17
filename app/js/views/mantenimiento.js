@@ -147,6 +147,33 @@
     }).filter(Boolean).join(' · ');
   }
 
+  /** Un equipo con su tilde. En las prensas es un recuadro (como en la fila de la sala). */
+  function filaEquipo(e, l, porEquipo, c, recuadro) {
+    const regs = porEquipo.get(e.id) || [];
+    const hecho = regs.length > 0;
+    const conUsos = regs.some((r) => stock.usosDe(r).length || (r.repuestos && r.repuestos !== 'Ninguno') || (r.fotos || []).length);
+    const ultimo = regs.map((r) => r.fecha).sort().pop();
+    const pendiente = !hecho && c.pendientesAntes.has(e.id);
+    const caja = el('input', { className: 'check-equipo', attrs: { type: 'checkbox', 'data-tilde': e.id, 'aria-label': `${e.nombre} (${l.nombre}): mantenimiento hecho` } });
+    caja.checked = hecho;
+    const marcaPendiente = pendiente ? el('span', { className: 'shrink-0 rounded border border-amber-400/50 px-1 text-[10px] font-semibold text-amber-300', attrs: { 'data-pendiente': e.id, title: 'No se hizo en el mantenimiento anterior' }, text: 'quedó pendiente' }) : null;
+    const icono = conUsos ? el('i', { attrs: { 'data-lucide': 'package-minus', title: 'Con repuestos, consumibles o fotos cargados' }, className: 'h-3.5 w-3.5 shrink-0 text-brand-400' }) : null;
+    const fecha = el('span', { className: 'shrink-0 text-[11px] tabular-nums text-slate-500', text: hecho ? conDia(ultimo) : '' });
+    if (recuadro) {
+      return el('li', null, [
+        el('label', { className: 'prensa-recuadro' + (hecho ? ' hecho' : '') + (pendiente ? ' pendiente' : '') }, [
+          el('span', { className: 'flex items-center gap-2' }, [caja, el('span', { className: 'min-w-0 flex-1 truncate font-medium', text: e.nombre }), icono]),
+          el('span', { className: 'flex min-h-4 flex-wrap items-center gap-1 pl-6' }, [marcaPendiente, fecha]),
+        ]),
+      ]);
+    }
+    return el('li', null, [
+      el('label', { className: 'flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-800/60' + (hecho ? ' text-slate-100' : ' text-slate-300') }, [
+        caja, el('span', { className: 'min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]', text: e.nombre }), icono, marcaPendiente, fecha,
+      ]),
+    ]);
+  }
+
   function dibujarSemana() {
     const c = curso();
     const porEquipo = porEquipoDe(c.registros);
@@ -178,24 +205,15 @@
             todos,
           ]),
         ]),
-        el('ul', { className: 'space-y-0.5' }, l.equipos.map((e) => {
-          const regs = porEquipo.get(e.id) || [];
-          const hecho = regs.length > 0;
-          const conUsos = regs.some((r) => stock.usosDe(r).length || (r.repuestos && r.repuestos !== 'Ninguno'));
-          const ultimo = regs.map((r) => r.fecha).sort().pop();
-          const pendiente = !hecho && c.pendientesAntes.has(e.id);
-          const caja = el('input', { className: 'check-equipo', attrs: { type: 'checkbox', 'data-tilde': e.id, 'aria-label': `${e.nombre} (${l.nombre}): mantenimiento hecho` } });
-          caja.checked = hecho;
-          return el('li', null, [
-            el('label', { className: 'flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-800/60' + (hecho ? ' text-slate-100' : ' text-slate-300') }, [
-              caja,
-              el('span', { className: 'min-w-0 flex-1 leading-snug', text: e.nombre }),
-              conUsos ? el('i', { attrs: { 'data-lucide': 'package-minus', title: 'Con repuestos o consumibles cargados' }, className: 'h-3.5 w-3.5 shrink-0 text-brand-400' }) : null,
-              pendiente ? el('span', { className: 'shrink-0 rounded border border-amber-400/50 px-1 text-[10px] font-semibold text-amber-300', attrs: { 'data-pendiente': e.id, title: 'No se hizo en el mantenimiento anterior' }, text: 'quedó pendiente' }) : null,
-              el('span', { className: 'shrink-0 text-[11px] tabular-nums text-slate-500', text: hecho ? conDia(ultimo) : '' }),
-            ]),
+        // 2.31: como en la sala, en el orden en que pasa la soja; las prensas, en fila (de a 2).
+        ...planta.grupos(l).map((g) => {
+          const prensas = g.grupo === 'Prensas';
+          const filas = g.equipos.map((e) => filaEquipo(e, l, porEquipo, c, prensas));
+          return el('div', { className: 'mant-grupo', attrs: { 'data-grupo': g.grupo || '' } }, [
+            g.grupo ? el('h5', { className: 'mant-grupo-titulo', text: g.grupo }) : null,
+            el('ul', { className: prensas ? 'grid grid-cols-2 gap-1.5' : 'space-y-0.5' }, filas),
           ]);
-        })),
+        }),
       ]);
     }));
     SoyaCore.icons.render($('#semana-lugares'));
@@ -209,10 +227,16 @@
     }
   }
 
-  /** Los últimos mantenimientos terminados. El último se puede volver a abrir. */
+  /** Los últimos mantenimientos terminados. El último se puede volver a abrir. 2.31: se ve el último; los otros con "Ver más". */
+  let verPartes = false;
   function dibujarPartes() {
-    const lista = partes().reverse().slice(0, 5);
-    $('#mant-partes-caja').hidden = !lista.length;
+    const todas = partes().reverse().slice(0, 5);
+    const lista = verPartes ? todas : todas.slice(0, 1);
+    $('#mant-partes-caja').hidden = !todas.length;
+    const mas = $('#mant-partes-mas');
+    mas.hidden = todas.length < 2;
+    mas.textContent = verPartes ? 'Ver menos' : `Ver más (${todas.length - 1})`;
+    mas.setAttribute('aria-expanded', String(verPartes));
     $('#mant-partes').replaceChildren(...lista.map((p, i) => {
       const faltaron = p.faltaron || [];
       const resumen = `${conDia(p.fecha)} · ${(p.hechos || []).length} de ${p.total || (p.hechos || []).length + faltaron.length} equipos`;
@@ -283,6 +307,7 @@
 
   function initSemana() {
     $('#mant-terminar').addEventListener('click', abrirTerminar);
+    $('#mant-partes-mas').addEventListener('click', () => { verPartes = !verPartes; dibujarPartes(); });
     $('#mant-terminar-ok').addEventListener('click', terminar);
     $('#mant-terminar-cerrar').addEventListener('click', () => $('#mant-terminar-dialogo').close());
     $('#mant-terminar-cancelar').addEventListener('click', () => $('#mant-terminar-dialogo').close());
@@ -549,15 +574,57 @@
       },
     },
     {
-      className: 'max-w-56 truncate',
-      render: (r) => (esTilde(r)
-        ? el('span', { className: 'flex items-center gap-1 text-emerald-300' }, [el('i', { attrs: { 'data-lucide': 'check' }, className: 'h-3.5 w-3.5' }), el('span', { text: r.tarea || TAREA_TILDE })])
-        : el('span', { text: r.tarea || '-', attrs: { title: r.tarea || '' } })),
+      className: 'max-w-64',
+      render: (r) => el('span', { className: 'flex items-center gap-2' }, [
+        esTilde(r)
+          ? el('span', { className: 'flex min-w-0 items-center gap-1 text-emerald-300' }, [el('i', { attrs: { 'data-lucide': 'check' }, className: 'h-3.5 w-3.5' }), el('span', { text: r.tarea || TAREA_TILDE })])
+          : el('span', { className: 'min-w-0 truncate', text: r.tarea || '-', attrs: { title: r.tarea || '' } }),
+        botonFotos(r),
+      ]),
     },
     { key: 'repuestos', className: 'max-w-56 truncate', format: (_, r) => textoRepuestos(r) },
     { key: 'estado', format: (_, r) => quedoTexto(r) },
     { key: 'observaciones', className: 'max-w-56 truncate' },
   ];
+
+  // ---------- Fotos (2.31) ----------
+  /** Botón chico "cámara + cantidad" que abre las fotos de un registro. */
+  function botonFotos(r) {
+    const fotos = r.fotos || [];
+    if (!fotos.length) return null;
+    const quien = esGeneral(r) ? NOMBRE_GENERAL : planta.nombreDe(r);
+    const b = el('button', { className: 'foto-boton', attrs: { type: 'button', 'data-ver-fotos': r.id, 'aria-label': `Ver ${fotos.length === 1 ? 'la foto' : `las ${fotos.length} fotos`} (${quien})`, title: 'Ver fotos' } }, [
+      el('i', { attrs: { 'data-lucide': 'camera' }, className: 'h-3.5 w-3.5' }), el('span', { text: String(fotos.length) }),
+    ]);
+    b.addEventListener('click', () => SoyaCore.fotos.ver(fotos, 0, `${quien} · ${conDia(r.fecha)}`));
+    return b;
+  }
+
+  let fotosForm = [];
+  function dibujarFotosForm() {
+    const lista = $('#mant-fotos');
+    lista.replaceChildren(...fotosForm.map((f, i) => {
+      const ver = el('button', { className: 'foto-miniatura', attrs: { type: 'button', 'aria-label': `Ver la foto ${i + 1}` } }, [el('img', { attrs: { src: f.dato, alt: '' } })]);
+      ver.addEventListener('click', () => SoyaCore.fotos.ver(fotosForm, i, 'Fotos de este mantenimiento'));
+      const quitar = el('button', { className: 'foto-quitar', attrs: { type: 'button', 'data-quitar-foto': f.id, 'aria-label': `Quitar la foto ${i + 1}`, title: 'Quitar' } }, [el('i', { attrs: { 'data-lucide': 'x' }, className: 'h-3.5 w-3.5' })]);
+      quitar.addEventListener('click', () => { fotosForm = fotosForm.filter((x) => x.id !== f.id); dibujarFotosForm(); $('#mant-fotos-agregar').focus(); });
+      return el('li', { className: 'relative' }, [ver, quitar]);
+    }));
+    SoyaCore.icons.render(lista);
+    const lleno = fotosForm.length >= SoyaCore.fotos.MAXIMO;
+    $('#mant-fotos-agregar').disabled = lleno;
+    $('#mant-fotos-agregar').querySelector('span').textContent = lleno ? 'Ya hay 3 fotos' : fotosForm.length ? 'Agregar otra foto' : 'Agregar foto';
+  }
+
+  async function agregarFotos(archivos) {
+    const lugar = SoyaCore.fotos.MAXIMO - fotosForm.length;
+    const elegidos = [...archivos].slice(0, Math.max(0, lugar));
+    if (archivos.length > elegidos.length) toast(`Entran hasta ${SoyaCore.fotos.MAXIMO} fotos por mantenimiento: se agregaron ${elegidos.length}.`, 'aviso');
+    for (const archivo of elegidos) {
+      try { fotosForm.push(await SoyaCore.fotos.achicar(archivo)); } catch (err) { toast(err.message, 'error'); }
+    }
+    dibujarFotosForm();
+  }
 
   SoyaCore.views = SoyaCore.views || {};
   SoyaCore.views.mantenimiento = {
@@ -581,6 +648,9 @@
       }));
       actualizarEquipos();
       ponerPara('general');
+      $('#mant-fotos-agregar').addEventListener('click', () => $('#mant-fotos-input').click());
+      $('#mant-fotos-input').addEventListener('change', async (e) => { await agregarFotos(e.target.files); e.target.value = ''; });
+      dibujarFotosForm();
 
       let editor;
       const tabla = tablaRegistros({
@@ -615,6 +685,8 @@
           $('#mant-obs').value = r.observaciones || '';
           $('#mant-estado').value = estadoDe(r);
           limpiarUsados(stock.usosDe(r));
+          fotosForm = (r.fotos || []).slice();
+          dibujarFotosForm();
         },
         alTerminar() {
           usadosAntes = new Map();
@@ -622,6 +694,8 @@
           llenarLugares(false);
           limpiarUsados();
           actualizarEquipos();
+          fotosForm = [];
+          dibujarFotosForm();
         },
       });
 
@@ -649,6 +723,7 @@
           repuestos: otros,
           estado: general ? '' : $('#mant-estado').value,
           observaciones: $('#mant-obs').value.trim(),
+          fotos: fotosForm.slice(),
         }, { nuevo: general
           ? (usados.length ? 'Guardado lo que se usó en el mantenimiento: se descontó del stock.' : 'Guardado lo que se usó en el mantenimiento.')
           : (usados.length ? 'Guardado. Lo que se usó se descontó del stock.' : 'Mantenimiento guardado.') });

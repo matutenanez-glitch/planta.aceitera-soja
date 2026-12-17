@@ -39,6 +39,7 @@ async def main():
             await page.evaluate("window.__modo = 'mal'"); await page.click('#comp-descargar'); await page.wait_for_timeout(300)
             check("si Claude no puede, avisa y sugiere Vercel", 'plantaaceitera-soja.vercel.app' in await page.inner_text('#toast-container'))
             await page.evaluate("window.__modo = 'ok'"); await page.click('#comp-cerrar')
+            await page.evaluate("document.getElementById('datos-mas').open = true")  # 2.31: dentro de 'Backup y nube'
             await page.click('#btn-backup-exportar'); await page.wait_for_timeout(300)
             g = await page.evaluate('window.__guardados')
             check("el backup (Exportar) también", any(x['filename'].endswith('.json') for x in g), str(g))
